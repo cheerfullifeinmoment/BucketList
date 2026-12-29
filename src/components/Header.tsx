@@ -2,6 +2,7 @@ import { Sparkles } from "lucide-react";
 import heroImage from "../assets/hero.svg";
 import { useI18n } from "../i18n/useI18n";
 import { AuthMenu } from "./AuthMenu";
+import { CloudSyncStatus } from "./CloudSyncStatus";
 import { DataActions } from "./DataActions";
 import { LanguageToggle } from "./LanguageToggle";
 import { ProgressSummary } from "./ProgressSummary";
@@ -33,6 +34,7 @@ export function Header({ onAnnounce, onImported }: HeaderProps) {
           <div className="flex items-center gap-2">
             <DataActions onAnnounce={onAnnounce} onImported={onImported} />
             <LanguageToggle />
+            <CloudSyncStatus />
             <ThemeToggle />
             <AuthMenu />
           </div>

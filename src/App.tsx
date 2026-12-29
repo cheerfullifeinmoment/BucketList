@@ -1,6 +1,8 @@
 import { ArrowLeft, ListChecks, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { AddItemDialog } from "./components/AddItemDialog";
+import { CloudSyncDialog } from "./components/CloudSyncDialog";
+import { CloudSyncStatus } from "./components/CloudSyncStatus";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { Header } from "./components/Header";
 import { ItemList } from "./components/ItemList";
@@ -194,10 +196,13 @@ function BucketListView() {
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 {t("list.back")}
               </button>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-slate-400 dark:text-slate-500">
-                <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
-                {t("brand.name")}
-              </span>
+              <div className="flex items-center gap-3">
+                <CloudSyncStatus />
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-slate-400 dark:text-slate-500">
+                  <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t("brand.name")}
+                </span>
+              </div>
             </div>
 
             <section className="relative overflow-hidden rounded-[2rem] border border-white/10 shadow-[0_30px_80px_-40px_rgba(30,27,75,0.85)] sm:rounded-[2.5rem]">
@@ -296,6 +301,8 @@ function BucketListView() {
         onClose={closeListDialog}
         onSubmit={submitList}
       />
+
+      <CloudSyncDialog />
 
       <AddItemDialog
         open={dialogOpen}

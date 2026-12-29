@@ -1,5 +1,6 @@
 import { createContext, type Dispatch } from "react";
 import type { BucketItem, GoalList, Language, Theme } from "../types";
+import type { CloudSyncState } from "./cloudSync";
 import type { BucketListAction } from "./reducer";
 import type { BucketStats } from "./selectors";
 
@@ -11,6 +12,8 @@ export interface BucketListContextValue {
   stats: BucketStats;
   /** True when the last attempt to persist state to localStorage failed. */
   storageError: boolean;
+  /** Optional cloud sync state; unavailable hides the indicator locally. */
+  cloudSync: CloudSyncState;
   dispatch: Dispatch<BucketListAction>;
 }
 

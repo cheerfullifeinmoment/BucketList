@@ -1,6 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 
-if (typeof window.matchMedia !== "function") {
+// API helper tests run in the Node environment (no `window`), while the React
+// suite runs in jsdom. Only polyfill matchMedia when a window exists.
+if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
   window.matchMedia = ((query: string) => ({
     matches: false,
     media: query,

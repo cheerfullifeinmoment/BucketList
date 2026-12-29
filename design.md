@@ -1,13 +1,13 @@
 # BucketList — Design Document
 
-> Status: **Implemented — Revision 4** (optional numeric progress ranges, v4 schema, private Azure access control).
-> Scope: A single-page web app for collecting the things you want to see and do inside user-defined lists, tracking progress, and celebrating completions. Client-side only — no account, backend, or database.
+> Status: **Implemented — Revision 4** (optional numeric progress ranges, v4 schema, private Azure access control, optional cloud sync).
+> Scope: A single-owner web app for collecting the things you want to see and do inside user-defined lists, tracking progress, and celebrating completions. Data is browser-first and can sync to private Azure Blob Storage through an Azure Functions API. Local use needs no account, backend, or database.
 
 ---
 
 ## 1. Overview
 
-**BucketList** helps a single user capture dreams and goals, group them into named lists (e.g. “豆瓣电影 250”, “Places to visit”, “Books to read”), track completion, and celebrate progress. It is a React single-page application with local persistence, available in English and Simplified Chinese.
+**BucketList** helps a single user capture dreams and goals, group them into named lists (e.g. “豆瓣电影 250”, “Places to visit”, “Books to read”), track completion, and celebrate progress. It is a React single-page application with local persistence and optional cloud sync for the same single owner, available in English and Simplified Chinese.
 
 **Core value proposition:** _“Turn big dreams into a living checklist you actually finish.”_
 
@@ -20,13 +20,14 @@
 - Works offline: all artwork is bundled, state persists locally.
 - Bilingual interface: English and 简体中文, switchable at any time; the language preference persists with state.
 - Private hosting option: an Azure Static Web Apps deployment can require Microsoft sign-in and limit the whole app to an invited custom role (`owner`).
+- Cross-device continuity: when the API is configured, the invited owner's document is restored automatically on another browser or device.
 - Visually rich but calm: illustrated hero, cover art for lists, soft glass surfaces, warm light palette and deep dark palette.
 - Accessible and responsive (mobile-first → desktop grid).
 
 ### Non-Goals (v1–v4)
 
-- Multi-user collaboration, social sharing, or accounts.
-- Server-side sync / cloud database.
+- Multi-user collaboration, social sharing, or general accounts beyond the invited owner.
+- Real-time cooperative editing, per-entity merge, or a relational cloud database.
 - Native mobile app.
 - File/image uploads for goals or custom cover uploads.
 
@@ -45,7 +46,9 @@
 | Internationalization | Small typed dictionary in `src/i18n/` (no runtime dependency); `Intl.DateTimeFormat` for dates |
 | State management     | `useReducer` + Context                                                                         |
 | Persistence          | `localStorage`, schema version 4, v1–v3 migration, JSON backups                                |
-| Testing              | Vitest + React Testing Library                                                                 |
+| Cloud sync           | SWA Functions API (Node 22) + private Azure Blob Storage; one JSON document per owner, ETags   |
+| Local cloud dev      | Azure Functions Core Tools + Azurite + Vite `/api` proxy (`npm run dev:full`)                  |
+| Testing              | Vitest + React Testing Library; Node-environment API helper tests                              |
 | Linting/formatting   | ESLint + Prettier                                                                              |
 
 ---
@@ -172,16 +175,19 @@ export interface PersistedState {
 ```mermaid
 flowchart TD
     App[App: overview / list detail] --> Header
+    App --> DetailSync[CloudSyncStatus in list detail]
     App --> StorageStatus
     App --> ListsOverview
     App --> Toolbar
     App --> ItemList
     App --> Dialogs[ListDialog / AddItemDialog / ConfirmDialog]
+    App --> CloudDialog[CloudSyncDialog]
     Header --> Hero[hero.svg]
     Header --> DataActions
     Header --> LanguageToggle
     Header --> ThemeToggle
     Header --> AuthMenu
+    Header --> CloudStatus[CloudSyncStatus]
     Header --> ProgressSummary
     ProgressSummary --> ProgressRing
     ListsOverview --> ListCard
@@ -190,6 +196,9 @@ flowchart TD
     App --> Provider[BucketListProvider]
     Provider --> Reducer[useReducer store]
     Reducer --> Storage[(localStorage)]
+    Provider --> CloudSync[useCloudSync]
+    CloudSync -->|GET / PUT /api/state| Api[SWA Functions API]
+    Api --> Blob[(Azure Blob Storage · private JSON)]
     App --> I18n[useI18n · typed en/zh dictionaries]
 ```
 
@@ -204,6 +213,14 @@ BucketList/
 ├─ tailwind.config.ts
 ├─ design.md
 ├─ README.md
+├─ api/
+│  ├─ host.json
+│  ├─ package.json
+│  ├─ local.settings.sample.json
+│  ├─ src/
+│  │  ├─ functions/state.js      # GET/PUT /api/state (auth, validation, ETag conflicts)
+│  │  └─ lib/                    # auth.js, paths.js, store.js, validate.js
+│  └─ test/helpers.test.mjs      # Node-environment helper tests
 ├─ public/
 │  ├─ staticwebapp.config.json   # Azure SWA route rules, roles, 401/403 overrides
 │  └─ auth/                      # standalone bilingual login / unauthorized pages + CSS
@@ -222,15 +239,17 @@ BucketList/
    │  ├─ covers.ts             # COVERS, isCoverId, getCover
    │  └─ priorities.ts         # priority label keys, badges, rank
    ├─ store/
-   │  ├─ BucketListContext.tsx # provider, debounced save, pagehide flush, storageError
+   │  ├─ BucketListContext.tsx # provider, debounced save, pagehide flush, storageError, cloudSync
    │  ├─ context.ts
    │  ├─ reducer.ts            # item + list + language actions, progress/completion sync
    │  ├─ selectors.ts          # visible items, weighted stats, per-list summaries
    │  ├─ storage.ts            # v4 validation, v3/v2/v1 migration, load/save/backup
+   │  ├─ cloudSync.ts          # sync meta, canonical hash, pure first-sync/conflict policy
    │  └─ persistence.ts        # navigator.storage.persist()/persisted() wrapper
    ├─ hooks/
    │  ├─ useBucketList.ts
    │  ├─ useTheme.ts
+   │  ├─ useCloudSync.ts       # bootstrap, debounced ETag push, conflict resolution
    │  ├─ useStaticWebAuth.ts     # reads /.auth/me only in production builds
    │  └─ usePersistentStorage.ts
    ├─ components/
@@ -252,6 +271,8 @@ BucketList/
    │  ├─ StorageStatus.tsx     # persistent storage + save-failure status
    │  ├─ LanguageToggle.tsx    # English ↔ 中文 switch in the hero
    │  ├─ AuthMenu.tsx          # signed-in account + sign-out on Static Web Apps
+   │  ├─ CloudSyncStatus.tsx   # synced / syncing / offline / conflict / error badge
+   │  ├─ CloudSyncDialog.tsx   # first-sync and update conflict choice
    │  └─ ThemeToggle.tsx
    ├─ utils/
    │  ├─ dates.ts              # locale-aware date formatting
@@ -277,7 +298,7 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 | `UPDATE_ITEM`     | `{ id, patch }`  | Edits fields (including moving to another existing list via `listId`), progress range (null clears) and syncs completion from the range, refreshes `updatedAt` |
 | `DELETE_ITEM`     | `{ id }`         | Removes the item                                                                                                                                               |
 | `TOGGLE_COMPLETE` | `{ id }`         | Flips `completed`, sets/clears `completedAt`; for ranged items sets `current` to `end` (complete) or `start` (active)                                          |
-| `IMPORT_STATE`    | `PersistedState` | Replaces all lists, items, theme and language (used by import after confirmation)                                                                              |
+| `IMPORT_STATE`    | `PersistedState` | Replaces all lists, items, theme and language (used by import after confirmation and by cloud adoption / conflict resolution)                                  |
 | `RESET`           | —                | Clears all lists and items, keeps theme and language                                                                                                           |
 | `SET_THEME`       | `{ theme }`      | Updates theme preference                                                                                                                                       |
 | `SET_LANGUAGE`    | `{ language }`   | Updates the UI language preference (`"en"` / `"zh"`); persisted like theme                                                                                     |
@@ -293,9 +314,11 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 - On mount: `loadState()` reads `bucketlist:state`; if missing, reads legacy `bucketlist:v1`; parses/migrates (v3/v2/v1 → v4) and falls back to the empty state on failures. A fresh state's language is detected from the browser (`zh` → 中文, otherwise English).
 - On state change: debounced `saveState()` (150 ms). Returns success/failure; the provider tracks `storageError` and shows a warning telling the user to export a backup when saving fails.
 - On `pagehide` / tab hidden: pending debounced write is flushed immediately.
+- Cloud sync, when the API is available, runs beside these local writes: `useCloudSync` reads `/api/state` on startup, pushes debounced snapshots with ETag checks, and may dispatch `IMPORT_STATE` after adopting cloud data or resolving a conflict. See §13.
 - Persistent storage: `usePersistentStorage` checks `navigator.storage.persisted()` and, if not already persistent, calls `navigator.storage.persist()`. The request is best-effort: Chrome decides silently from site engagement and often declines on a fresh or local origin; denial and lack of support are normal outcomes and stay silent in the UI. `StorageStatus` shows only a small confirmation when storage is persisted, and a prominent warning when `localStorage` writes actually fail (`storageError`).
 - Language preference is state: switching re-renders all UI copy immediately, updates `<html lang>`, and is saved with the rest of the state (and included in backups). Loading a v4/v3 backup adopts the backup's language; loading a v1/v2 backup keeps the current UI language.
 - Only `{ version, lists, items, theme, language }` is persisted; filters stay ephemeral.
+- Cloud sync bookkeeping lives under a separate `bucketlist:sync` localStorage key (last ETag + content hash) and is not part of the document or backups.
 
 ---
 
@@ -303,8 +326,8 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 
 | Component            | Responsibility                                                                                                                        | Key props / state                                                  |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `App`                | View switching between overview and list detail; dialogs; announcements                                                               | —                                                                  |
-| `Header`             | Hero artwork, brand, export/import, language & theme controls, overall progress                                                       | `onAnnounce`, `onImported`                                         |
+| `App`                | View switching between overview and list detail; dialogs (including cloud conflict); announcements                                    | —                                                                  |
+| `Header`             | Hero artwork, brand, export/import, language & theme controls, cloud sync status, overall progress                                    | `onAnnounce`, `onImported`                                         |
 | `ProgressSummary`    | Glass card: overall ring, percent, completed/total, list count                                                                        | — (reads context)                                                  |
 | `ProgressRing`       | SVG circular progress, `brand` or `inverse` tone                                                                                      | `percent`, `size`, `strokeWidth`, `tone`                           |
 | `ListsOverview`      | “Your lists” heading, summary counts, New list CTA, card grid or empty state                                                          | `lists`, `items`, callbacks                                        |
@@ -323,6 +346,8 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 | `ThemeToggle`        | Cycles light → dark → system                                                                                                          | —                                                                  |
 | `LanguageToggle`     | Switches English ↔ 中文, shows the current language (`EN` / `中文`)                                                                   | — (reads context)                                                  |
 | `AuthMenu`           | In production builds, reads `/.auth/me` and shows the signed-in account + sign-out link; hidden locally                               | — (reads context)                                                  |
+| `CloudSyncStatus`    | Cloud badge: synced / syncing / offline / conflict / error; hidden when the API is unavailable; used in the hero and list detail      | — (reads context)                                                  |
+| `CloudSyncDialog`    | Alert dialog for first-sync and update conflicts: cloud vs local counts, use cloud / overwrite cloud                                  | — (reads context)                                                  |
 
 **Card interactions:** complete checkbox (optimistic instant + confetti unless reduced motion), hover/focus reveals edit/delete on items; list cards are opened by clicking anywhere on the card, with edit/delete icon buttons overlaid on the cover.
 
@@ -432,13 +457,15 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 - **Component (React Testing Library):** `AddItemDialog` validation/prefill/list selection/progress-range validation, `ListDialog` validation/cover selection/edit prefill, `ItemCard` rendering/callbacks/progress bar, `DataActions` import rejection/confirmation/cancel/export/legacy upgrade, `StorageStatus` (confirmation when persisted, silent on declined/unsupported requests, save-failure alert).
 - **Integration:** `App.test.tsx` creates a list, adds two items, completes one, returns to the overview and asserts the list card and overall progress are computed from the items; a second test switches the UI to Chinese and back, checking translated copy and `<html lang>`; a third test adds an item with start 0 / end 100 / current 23 and verifies 23% on the item, list and overview.
 - **Hosting/auth:** `auth/staticWebAppConfig.test.ts` validates the SWA route rules (`owner`-only catch-all, anonymous `/auth/*` and `/.auth/*`, blocked non-Microsoft providers, 401 → login page, 403 → unauthorized page) and the shipped auth pages; `components/AuthMenu.test.tsx` covers no-request local mode, signed-in display/sign-out link, and empty session handling.
+- **Cloud sync:** `store/cloudSync.test.ts` covers canonical hashing, sync-meta persistence, and every `decideSync` branch (empty cloud, local/remote adoption, push when local changed, first-sync and ETag conflicts); `api/test/helpers.test.mjs` (run in the Node environment) covers principal parsing, owner checks, the multi-signal dev-bypass guard, v4 payload validation and blob paths. Manual full-stack verification against Azurite + Functions Core Tools + Vite used three isolated Chrome profiles: initial push, a fresh browser restoring cloud data, cross-device ETag adoption, both conflict choices, first-sync conflict, and convergence.
 - **Visual/manual:** light/dark, desktop/mobile widths, seeded overview and list detail (rendered via headless Chrome during development).
 
 ---
 
 ## 10. Future Enhancements
 
-- Accounts + cloud sync behind the same reducer interface.
+- Real-time multi-device updates (push/websocket) and per-item three-way merge instead of a whole-document conflict choice.
+- Blob versioning / soft-delete history browser and one-click restore from cloud.
 - Drag-and-drop reordering of lists and items; moving items by drag.
 - Custom cover uploads / colour pickers; more built-in artwork.
 - Target-date reminders & “overdue/soon” badges.
@@ -456,6 +483,8 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 - **English and 中文** are the supported languages. The UI is auto-detected from the browser on first visit, can be switched any time from the hero, is stored in `PersistedState.language`, and travels with v3 backups. All copy lives in the typed dictionary in `src/i18n/translations.ts`; adding another language means adding a dictionary entry and a `Language` union member.
 - The brand label is localized as **BucketList** (English) / **愿望清单** (中文), including `document.title` and both in-app brand labels (hero pill and list-detail header).
 - **Optional numeric progress ranges** are per item (`progress: { start, end, current? }`). Lists and overall progress use the average of item progress fractions, so a book read to page 23 of 100 contributes 23%. Completion is derived from the range; items without a range behave exactly as before (0% or 100%). Stored under schema v4.
+- **Cloud sync** stores the whole v4 document as one JSON blob per owner (`<prefix>/users/<sha256(userId)>/state.json`) with ETag optimistic concurrency rather than per-entity rows or a relational database. Local storage remains the immediate source of truth and works offline; first-sync and concurrent-edit conflicts ask the owner to choose cloud or local, with no automatic merge. The API uses the existing SWA `owner` role.
+- **Local cloud development** uses Azurite (`bucketlist-dev`, prefix `dev`) and a dev auth bypass that is ignored on Azure; plain `npm run dev` makes no cloud requests.
 
 ---
 
@@ -484,11 +513,52 @@ The app is a static Vite build (`dist`) and can be hosted on Azure Static Web Ap
 
 ### Azure setup (one-time, done by the owner)
 
-1. Create a Static Web App (Free plan is sufficient for built-in auth, custom-role invitations and route rules) connected to the GitHub repo: app location `/`, output location `dist`, no API. Azure creates the GitHub Actions workflow.
+1. Create a Static Web App (Free plan is sufficient for built-in auth, custom-role invitations, route rules and managed Functions) connected to the GitHub repo: app location `/`, API location `api`, output location `dist`. Azure creates/uses the GitHub Actions workflow; this repo's workflow deploys the API from `api/`.
 2. Open the site: anonymous visits redirect to `/auth/login.html`. Sign in with Microsoft — until invited, the site shows the unauthorized page.
 3. In the SWA resource → **Settings → Role Management → Invite**: authorization provider **Microsoft Entra ID**, invitee details = the Microsoft account email, domain = the site domain, role = `owner`, expiry ≤ 168 hours, generate and open the invitation link while signed in with that account. The account then receives the `owner` role and can enter the app.
 4. Verify: sign out → login page; sign in with a different Microsoft account → unauthorized page; `/` loads only for the invited account. `npm run dev` stays login-free for local development.
 
 SWA's preconfigured Microsoft Entra ID provider accepts any Microsoft account for authentication; authorization is enforced by the invitation-only `owner` role (other accounts get `403`). Restricting sign-in to one Entra tenant at the identity-provider level requires SWA Standard with a custom Entra ID registration. Invitations are provider-specific, so blocking GitHub/Google/etc. does not affect the Microsoft Entra ID invitation flow.
 
-Auth protects access to the deployed app; it does not move data to the cloud. Each browser origin (`localhost:5173`, the Azure domain, a custom domain) keeps its own `localStorage`; use JSON export/import to move data between them. Local builds do not enforce SWA route rules or expose `/.auth/me`; use SWA CLI if you need to emulate the rules locally.
+Auth protects access to the deployed app and API; it does not by itself move data to the cloud. Each browser origin keeps its own `localStorage`. With the cloud sync API deployed and configured, the same signed-in owner can restore their document on another browser/device through the cloud copy (§13). Without it (including plain `npm run dev`), each origin stays independent; use JSON export/import to move data between them. Local builds do not enforce SWA route rules or expose `/.auth/me`; use SWA CLI if you need to emulate the rules locally.
+
+---
+
+## 13. Cloud sync (Azure Functions + Blob Storage)
+
+Cloud sync is optional and only activates when `/api/state` is reachable. It keeps the existing local-first behavior: every edit is saved to `localStorage` immediately, while the same v4 document is backed up to and restored from private Azure Blob Storage.
+
+### API
+
+- `api/` is a Node 22 Functions app (`@azure/functions` v4 programming model), deployed as the Static Web App's managed API (`api_location: "api"` in the GitHub Actions workflow; `platform.apiRuntime: "node:22"` in `public/staticwebapp.config.json`).
+- `GET /api/state` returns `{ state, etag, updatedAt }`; `state` and `etag` are `null` when no cloud document exists. `PUT /api/state` accepts `{ state, etag }` and returns `{ etag, updatedAt }`. A missing or stale ETag condition returns `409` with `{ error: "conflict", state, etag, updatedAt }`; invalid payloads return `400`, documents over 1 MB return `413`, missing credentials `401`, and non-owners `403`.
+- `x-ms-client-principal` (base64 JSON provided by SWA) is decoded server-side; the function requires the `owner` role even though SWA already gates the route. The blob name is `<prefix>/users/<sha256(userId)>/state.json` (defaults: container `bucketlist`, prefix `prod`), so the user id/email never appears in the path. Container creation is `createIfNotExists`, and writes are conditional: `If-Match` for updates, `If-None-Match: *` for creation.
+- `api/src/lib/validate.js` mirrors the client's v4 schema (ids, list/item references, themes, languages, covers, progress ranges, timestamps) and the API rejects malformed state before writing. `api/src/lib/paths.js` normalizes container/prefix settings and hashes the principal id.
+- `BUCKETLIST_STORAGE_CONNECTION` (fallback `AzureWebJobsStorage`) and `BUCKETLIST_STORAGE_CONTAINER` / `BUCKETLIST_STORAGE_PREFIX` are server-side app settings. `BUCKETLIST_DEV_AUTH_BYPASS=true` is honored only when `WEBSITE_INSTANCE_ID` and `WEBSITE_SITE_NAME` are absent and `AZURE_FUNCTIONS_ENVIRONMENT` is not `Production`, so it cannot bypass auth on Azure.
+- `api/test/helpers.test.mjs` covers principal parsing, owner checks, the dev-bypass guards, schema validation and blob naming. The API and browser flows were also smoke-tested manually against Azurite + Functions Core Tools + Vite.
+
+### Client behavior (`src/store/cloudSync.ts`, `src/hooks/useCloudSync.ts`)
+
+- `localStorage` stays the immediate source of truth; a `bucketlist:sync` record stores the last successfully synced ETag and a canonical 64-bit FNV-1a hash of the document. Changes are pushed about one second after the last edit; bootstrap `GET` runs on mount, and offline/online/visibility transitions retry.
+- Pure `decideSync(local, meta, remote)` policy:
+  - no cloud document → push local (creates it);
+  - no sync record and local empty → adopt cloud; no sync record and both sides have data → `first-sync` conflict;
+  - same ETag → push only if local content changed; otherwise synced;
+  - new ETag → adopt cloud if local is unchanged since the last sync; otherwise an `update` conflict.
+- Adopting cloud data dispatches `IMPORT_STATE`; conflicts open `CloudSyncDialog` with list/item counts and two choices: **Use cloud data** (import the remote document) or **Overwrite cloud with this browser** (conditional PUT with the remote ETag). There is no automatic merge; after resolving, the local sync record is updated and the local copy continues as usual.
+- Statuses: `checking` (hidden), `unavailable` (hidden when the API is missing), `syncing`, `synced`, `offline`, `conflict`, `error`. `CloudSyncStatus` is rendered in the overview hero and list-detail top bar. A plain Vite dev server without the API leaves cloud sync silent and local-only.
+- The client never sees the storage connection string, and the API requires the same `owner` role; the feature is scoped to the existing single-user deployment.
+
+### Local development
+
+`npm run dev:full` runs Azurite (`azurite-blob --silent --location .azurite`), the local Functions API (`func start --port 7071` inside `api/`) and Vite (`/api` proxied to `127.0.0.1:7071`) concurrently. The gitignored `api/local.settings.json` (copied from `api/local.settings.sample.json`) uses `UseDevelopmentStorage=true`, container `bucketlist-dev`, prefix `dev`, and the dev auth bypass. This keeps local data separate from production (`bucketlist`/`prod` on Azure) and works with the same frontend code. `npm run dev` alone remains pure-local.
+
+### Azure setup
+
+Store the connection string in the Static Web App's server-side environment variables (`BUCKETLIST_STORAGE_CONNECTION`), optionally set `BUCKETLIST_STORAGE_CONTAINER=bucketlist` and `BUCKETLIST_STORAGE_PREFIX=prod`, and let the existing GitHub Actions workflow deploy the API. The Storage account should be Standard LRS with HTTPS-only, TLS 1.2+ and public blob access disabled; the container is private and is created by the API on first write if it does not exist. Blob versioning/soft delete can be enabled for history but are not required.
+
+### Known limits
+
+- Sync is a single whole-document snapshot per owner, not a CRDT or real-time merge. Two devices editing between syncs produce an explicit conflict dialog; the chosen side overwrites the other.
+- Other devices' changes appear at bootstrap/reconnect or when a push detects a new ETag; there is no push channel between open tabs.
+- The API rejects documents over 1 MB. Export JSON backups remain the way to keep history or move data between accounts.

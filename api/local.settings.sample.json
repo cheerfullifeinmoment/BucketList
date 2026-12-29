@@ -1,0 +1,11 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "BUCKETLIST_STORAGE_CONNECTION": "UseDevelopmentStorage=true",
+    "BUCKETLIST_STORAGE_CONTAINER": "bucketlist-dev",
+    "BUCKETLIST_STORAGE_PREFIX": "dev",
+    "BUCKETLIST_DEV_AUTH_BYPASS": "true"
+  }
+}

@@ -17,3 +17,7 @@ id_rsa
 id_rsa.*
 id_ed25519
 id_ed25519.*
+
+# Local cloud-sync development
+.azurite/
+api/local.settings.json
