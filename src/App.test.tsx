@@ -114,7 +114,7 @@ describe("App numeric progress", () => {
     expect(itemBar).toHaveAttribute("aria-valuenow", "23");
     expect(screen.getByText("23 / 100")).toBeInTheDocument();
     expect(screen.getByText("0 of 1 item done")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "23% complete" })).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: /"Reading" progress/i })).toHaveAttribute("aria-valuenow", "23");
 
     await user.click(screen.getByRole("button", { name: /all lists/i }));
     const listBar = await screen.findByRole("progressbar", { name: /"Reading" progress/i });

@@ -38,7 +38,7 @@ export const en = {
     "This browser also has local data. Choose which copy to keep — the other copy will be overwritten.",
   "cloud.conflict.updateMessage":
     "Another device changed the cloud data while this browser also has unsynced changes. Choose which copy to keep.",
-  "cloud.conflict.detail": "Cloud: {cloudLists} · {cloudItems}   This browser: {localLists} · {localItems}",
+  "cloud.conflict.detail": "Cloud: {cloudLists} · {cloudItems}\nThis browser: {localLists} · {localItems}",
   "cloud.conflict.keepCloud": "Use cloud data",
   "cloud.conflict.keepLocal": "Overwrite cloud with this browser",
 
@@ -236,7 +236,7 @@ export const zh: Record<TranslationKey, string> = {
   "cloud.conflict.updateTitle": "云端数据已更新",
   "cloud.conflict.firstMessage": "这个浏览器里也有一份本地数据。请选择保留哪一份——另一份会被覆盖。",
   "cloud.conflict.updateMessage": "另一台设备更新了云端数据，而本机也有尚未同步的修改。请选择保留哪一份。",
-  "cloud.conflict.detail": "云端：{cloudLists} · {cloudItems}　本机：{localLists} · {localItems}",
+  "cloud.conflict.detail": "云端：{cloudLists} · {cloudItems}\n本机：{localLists} · {localItems}",
   "cloud.conflict.keepCloud": "使用云端数据",
   "cloud.conflict.keepLocal": "用本机数据覆盖云端",
 

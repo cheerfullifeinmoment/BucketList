@@ -26,8 +26,8 @@ export function StorageStatus() {
   if (status !== "persisted") return null;
 
   return (
-    <div className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-white/70 bg-white/70 px-4 py-2 text-xs text-slate-600 shadow-sm shadow-slate-900/5 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
-      <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+    <div className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-paper-line bg-paper-card/80 px-4 py-2 text-xs text-ink-soft">
+      <ShieldCheck className="h-4 w-4 shrink-0 text-moss" aria-hidden="true" />
       <span>{t("storage.protected")}</span>
     </div>
   );

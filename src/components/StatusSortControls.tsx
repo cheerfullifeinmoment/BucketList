@@ -27,28 +27,29 @@ export function StatusSortControls({ status, sort, onStatusChange, onSortChange 
   const { t } = useI18n();
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-3">
       <div
-        className="inline-flex rounded-full border border-slate-200/80 bg-white/80 p-1 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
+        className="inline-flex items-center gap-1 border-b border-paper-line"
         role="group"
         aria-label={t("status.groupAria")}
       >
-        {STATUS_OPTIONS.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={status === option.value}
-            onClick={() => onStatusChange(option.value)}
-            className={[
-              "rounded-full px-3.5 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500",
-              status === option.value
-                ? "bg-indigo-600 text-white shadow-sm"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white",
-            ].join(" ")}
-          >
-            {t(option.labelKey)}
-          </button>
-        ))}
+        {STATUS_OPTIONS.map((option) => {
+          const active = status === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onStatusChange(option.value)}
+              className={[
+                "relative -mb-px border-b-2 px-3 pb-2 pt-1 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                active ? "border-accent text-accent" : "border-transparent text-ink-soft hover:text-ink",
+              ].join(" ")}
+            >
+              {t(option.labelKey)}
+            </button>
+          );
+        })}
       </div>
       <label className="sr-only" htmlFor="sort-select">
         {t("sort.label")}
@@ -57,7 +58,7 @@ export function StatusSortControls({ status, sort, onStatusChange, onSortChange 
         id="sort-select"
         value={sort}
         onChange={(event) => onSortChange(event.target.value as SortKey)}
-        className="rounded-full border border-slate-200/80 bg-white/80 px-3.5 py-2 text-sm text-slate-700 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-white/10 dark:bg-slate-900/70 dark:text-slate-200"
+        className="rounded-[0.75rem] border border-paper-line bg-paper-card px-3 py-2 text-base text-ink transition hover:border-ink/25 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 sm:text-sm"
       >
         {SORT_OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>

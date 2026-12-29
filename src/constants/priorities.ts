@@ -10,9 +10,10 @@ export const PRIORITY_LABEL_KEYS: Record<Priority, TranslationKey> = {
 };
 
 export const PRIORITY_BADGE: Record<Priority, string> = {
-  low: "bg-sky-100 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300",
-  medium: "bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300",
-  high: "bg-rose-100 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300",
+  low: "border border-moss/30 bg-moss-soft text-moss",
+  medium:
+    "border border-amber-700/25 bg-amber-50 text-amber-800 dark:border-amber-300/25 dark:bg-amber-400/10 dark:text-amber-200",
+  high: "border border-accent/30 bg-accent-soft text-accent-strong",
 };
 
 export const PRIORITY_RANK: Record<Priority, number> = {

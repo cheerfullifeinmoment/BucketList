@@ -1,6 +1,7 @@
-import { ArrowLeft, ListChecks, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { AddItemDialog } from "./components/AddItemDialog";
+import { BrandMark } from "./components/BrandMark";
 import { CloudSyncDialog } from "./components/CloudSyncDialog";
 import { CloudSyncStatus } from "./components/CloudSyncStatus";
 import { ConfirmDialog } from "./components/ConfirmDialog";
@@ -8,7 +9,6 @@ import { Header } from "./components/Header";
 import { ItemList } from "./components/ItemList";
 import { ListDialog } from "./components/ListDialog";
 import { ListsOverview } from "./components/ListsOverview";
-import { ProgressRing } from "./components/ProgressRing";
 import { StorageStatus } from "./components/StorageStatus";
 import { Toolbar } from "./components/Toolbar";
 import { getCover } from "./constants/covers";
@@ -177,87 +177,78 @@ function BucketListView() {
         });
 
   return (
-    <div className="relative min-h-screen overflow-hidden text-slate-900 transition-colors dark:text-slate-100">
-      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
-        <div className="absolute -left-40 -top-48 h-[34rem] w-[34rem] rounded-full bg-indigo-300/40 blur-3xl dark:bg-indigo-600/20" />
-        <div className="absolute -right-32 top-40 h-[30rem] w-[30rem] rounded-full bg-amber-200/50 blur-3xl dark:bg-fuchsia-700/10" />
-        <div className="absolute bottom-0 left-1/3 h-[26rem] w-[26rem] rounded-full bg-sky-200/40 blur-3xl dark:bg-sky-700/10" />
+    <div className="relative min-h-screen overflow-hidden text-ink transition-colors">
+      <div className="pointer-events-none fixed inset-0 -z-10 bg-paper" aria-hidden="true">
+        <div className="absolute inset-0 bg-grain opacity-[0.035] mix-blend-multiply dark:opacity-[0.05] dark:mix-blend-soft-light" />
       </div>
 
-      <div className="relative mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+      <div className="relative mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
         {selectedList && cover ? (
-          <div className="space-y-6">
+          <div className="space-y-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={backToLists}
-                className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/70 px-4 py-2 text-sm font-medium text-slate-700 shadow-sm backdrop-blur transition hover:-translate-x-0.5 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 motion-reduce:transition-none motion-reduce:hover:translate-x-0 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+                className="btn-secondary hover:-translate-x-0.5 motion-reduce:hover:translate-x-0"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 {t("list.back")}
               </button>
               <div className="flex items-center gap-3">
                 <CloudSyncStatus />
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-slate-400 dark:text-slate-500">
-                  <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
-                  {t("brand.name")}
-                </span>
+                <BrandMark className="text-ink-soft" />
               </div>
             </div>
 
-            <section className="relative overflow-hidden rounded-[2rem] border border-white/10 shadow-[0_30px_80px_-40px_rgba(30,27,75,0.85)] sm:rounded-[2.5rem]">
-              <img src={cover.src} alt="" className="absolute inset-0 h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-slate-950/35" aria-hidden="true" />
-              <div
-                className="absolute inset-0 bg-gradient-to-tr from-slate-950/90 via-slate-950/45 to-transparent"
-                aria-hidden="true"
-              />
-              <div className="relative flex flex-col gap-8 p-6 sm:p-8 lg:flex-row lg:items-end lg:justify-between lg:p-10">
-                <div className="max-w-2xl text-white">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-white/85 backdrop-blur-md">
-                    <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t("list.badge")}
-                  </span>
-                  <h1 className="mt-4 break-words font-serif text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
-                    {selectedList.title}
-                  </h1>
-                  {selectedList.description && (
-                    <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/80 sm:text-base">
-                      {selectedList.description}
-                    </p>
-                  )}
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openEditList(selectedList)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-medium text-white backdrop-blur-md transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
-                    >
-                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                      {t("list.edit")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPendingDeleteList(selectedList)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-medium text-white backdrop-blur-md transition hover:bg-rose-600/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      {t("list.delete")}
-                    </button>
+            <section className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
+              <div className="min-w-0">
+                <p className="eyebrow">{t("list.badge")}</p>
+                <h1 className="mt-3 break-words font-serif text-4xl font-semibold leading-[1.08] tracking-[-0.03em] text-ink sm:text-5xl lg:text-6xl">
+                  {selectedList.title}
+                </h1>
+                {selectedList.description && (
+                  <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-soft">{selectedList.description}</p>
+                )}
+                <div className="mt-6 flex flex-wrap gap-2">
+                  <button type="button" onClick={() => openEditList(selectedList)} className="btn-secondary">
+                    <Pencil className="h-4 w-4" aria-hidden="true" />
+                    {t("list.edit")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingDeleteList(selectedList)}
+                    className="btn-secondary border-red-700/20 text-red-800 hover:border-red-700/40 hover:bg-red-50 dark:border-red-400/20 dark:text-red-300 dark:hover:bg-red-950/30"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    {t("list.delete")}
+                  </button>
+                </div>
+                <div className="mt-8 max-w-md border-t border-paper-line pt-5" aria-live="polite">
+                  <p className="eyebrow">{t("list.progressTitle")}</p>
+                  <div className="mt-3 flex items-end gap-4">
+                    <span className="font-serif text-3xl font-semibold leading-none tracking-tight text-ink tabular-nums sm:text-4xl">
+                      {listStats.percent}%
+                    </span>
+                    <span className="pb-0.5 text-sm text-ink-soft">{listProgressText}</span>
+                  </div>
+                  <div
+                    className="mt-4 h-2 overflow-hidden rounded-full bg-ink/10"
+                    role="progressbar"
+                    aria-label={t("list.progressAria", { title: selectedList.title })}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={listStats.percent}
+                  >
+                    <div
+                      className="h-full rounded-full bg-accent transition-[width] duration-700 ease-out motion-reduce:transition-none"
+                      style={{ width: `${listStats.percent}%` }}
+                    />
                   </div>
                 </div>
-
-                <div
-                  className="flex items-center gap-4 rounded-3xl border border-white/15 bg-white/10 px-5 py-4 text-white shadow-lg shadow-slate-950/10 backdrop-blur-md"
-                  aria-live="polite"
-                >
-                  <ProgressRing percent={listStats.percent} size={72} strokeWidth={7} tone="inverse" />
-                  <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/65">
-                      {t("list.progressTitle")}
-                    </p>
-                    <p className="mt-0.5 text-3xl font-semibold tracking-tight">{listStats.percent}%</p>
-                    <p className="text-xs text-white/75">{listProgressText}</p>
-                  </div>
+              </div>
+              <div className="relative mx-auto w-full max-w-xl lg:justify-self-end">
+                <div className="rotate-[0.8deg] overflow-hidden rounded-[1.5rem] border border-paper-line bg-paper-card p-2 shadow-paper-lg">
+                  <img src={cover.src} alt="" className="aspect-[4/3] w-full rounded-[1.1rem] object-cover" />
                 </div>
               </div>
             </section>

@@ -30,7 +30,7 @@ export function ProgressRing({ percent, size = 64, strokeWidth = 6, tone = "bran
         r={radius}
         fill="none"
         strokeWidth={strokeWidth}
-        className={tone === "inverse" ? "stroke-white/20" : "stroke-slate-200 dark:stroke-slate-700"}
+        className={tone === "inverse" ? "stroke-white/25" : "stroke-ink/15"}
       />
       <circle
         cx={center}
@@ -43,7 +43,7 @@ export function ProgressRing({ percent, size = 64, strokeWidth = 6, tone = "bran
         strokeDashoffset={dashOffset}
         className={[
           "transition-[stroke-dashoffset] duration-700 ease-out motion-reduce:transition-none",
-          tone === "inverse" ? "stroke-white" : "stroke-indigo-600 dark:stroke-indigo-400",
+          tone === "inverse" ? "stroke-white" : "stroke-accent",
         ].join(" ")}
       />
     </svg>

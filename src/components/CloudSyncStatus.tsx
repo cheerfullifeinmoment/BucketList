@@ -20,22 +20,22 @@ export function CloudSyncStatus() {
 
   const label = t(LABEL_KEYS[status]);
   const isProblem = status === "offline" || status === "conflict" || status === "error";
+  const problemTone =
+    status === "offline"
+      ? "text-amber-700 dark:text-amber-300"
+      : status === "conflict"
+        ? "text-accent"
+        : "text-red-600 dark:text-red-400";
 
   return (
-    <span
-      role="status"
-      aria-live="polite"
-      aria-label={label}
-      title={label}
-      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-md"
-    >
+    <span role="status" aria-live="polite" aria-label={label} title={label} className="icon-button">
       {isProblem ? (
-        <CloudOff
-          className={`h-4 w-4 ${status === "offline" ? "text-amber-200" : "text-rose-200"}`}
+        <CloudOff className={`h-[18px] w-[18px] ${problemTone}`} aria-hidden="true" />
+      ) : (
+        <Cloud
+          className={`h-[18px] w-[18px] ${status === "synced" ? "text-moss" : "animate-pulse text-ink-faint"}`}
           aria-hidden="true"
         />
-      ) : (
-        <Cloud className={`h-4 w-4 ${status === "synced" ? "text-emerald-200" : "animate-pulse"}`} aria-hidden="true" />
       )}
     </span>
   );

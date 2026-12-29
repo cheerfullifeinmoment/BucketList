@@ -12,9 +12,9 @@ export function LanguageToggle() {
       onClick={() => setLanguage(next)}
       aria-label={label}
       title={label}
-      className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+      className="icon-button h-10 w-auto gap-1.5 px-3.5 text-xs font-semibold"
     >
-      <Languages className="h-4 w-4" aria-hidden="true" />
+      <Languages className="h-[18px] w-[18px]" aria-hidden="true" />
       {language === "en" ? "EN" : "中文"}
     </button>
   );

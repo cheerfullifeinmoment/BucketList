@@ -25,9 +25,12 @@ export function ItemList({ items, hasAnyItems, onAdd, onClearFilters, onToggle, 
   }
 
   return (
-    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={t("items.listAria")}>
+    <ul
+      className="mt-6 overflow-hidden rounded-[1.5rem] border border-paper-line bg-paper-card shadow-paper"
+      aria-label={t("items.listAria")}
+    >
       {items.map((item) => (
-        <li key={item.id}>
+        <li key={item.id} className="border-b border-paper-line last:border-b-0">
           <ItemCard item={item} onToggle={onToggle} onEdit={onEdit} onDelete={onDelete} />
         </li>
       ))}

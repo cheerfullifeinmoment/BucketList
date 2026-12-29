@@ -28,10 +28,10 @@ interface FormErrors {
 
 function inputClass(hasError: boolean): string {
   return [
-    "mt-1 block w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:outline-none focus:ring-2 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500",
+    "mt-1 block w-full rounded-xl border bg-paper-card px-3.5 py-2.5 text-base text-ink shadow-sm transition placeholder:text-ink-faint focus:outline-none focus:ring-2 sm:text-sm   ",
     hasError
       ? "border-red-400 focus:border-red-500 focus:ring-red-500/30 dark:border-red-500"
-      : "border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/30 dark:border-slate-700",
+      : "border-paper-line focus:border-accent focus:ring-accent/20 ",
   ].join(" ");
 }
 
@@ -173,7 +173,7 @@ export function AddItemDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -183,14 +183,14 @@ export function AddItemDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="item-dialog-title"
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-white/60 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-slate-900"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[1.5rem] border border-paper-line/80 bg-paper-card p-6 shadow-modal  "
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id="item-dialog-title" className="font-serif text-2xl font-semibold text-slate-900 dark:text-white">
+            <h2 id="item-dialog-title" className="text-balance font-serif text-2xl font-semibold text-ink ">
               {mode === "edit" ? t("itemDialog.editTitle") : t("itemDialog.addTitle")}
             </h2>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-sm text-ink-soft ">
               {mode === "edit" ? t("itemDialog.editSubtitle") : t("itemDialog.addSubtitle")}
             </p>
           </div>
@@ -198,7 +198,7 @@ export function AddItemDialog({
             type="button"
             onClick={onClose}
             aria-label={t("common.closeDialog")}
-            className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-faint transition hover:bg-paper hover:text-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent  "
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -206,7 +206,7 @@ export function AddItemDialog({
 
         <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
           <div>
-            <label htmlFor="item-title" className="block text-sm font-medium text-slate-700 dark:text-slate-200">
+            <label htmlFor="item-title" className="block text-sm font-medium text-ink ">
               {t("itemDialog.titleLabel")}
             </label>
             <input
@@ -230,7 +230,7 @@ export function AddItemDialog({
           </div>
 
           <div>
-            <label htmlFor="item-description" className="block text-sm font-medium text-slate-700 dark:text-slate-200">
+            <label htmlFor="item-description" className="block text-sm font-medium text-ink ">
               {t("itemDialog.descriptionLabel")}
             </label>
             <textarea
@@ -250,25 +250,20 @@ export function AddItemDialog({
                 {errors.description}
               </p>
             )}
-            <p className="mt-1 text-right text-xs text-slate-400">{description.length}/280</p>
+            <p className="mt-1 text-right text-xs text-ink-faint">{description.length}/280</p>
           </div>
 
           <fieldset
             aria-describedby="item-progress-help"
-            className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-800/40"
+            className="rounded-2xl border border-paper-line bg-paper/70 p-4  /40"
           >
-            <legend className="px-1 text-sm font-medium text-slate-700 dark:text-slate-200">
-              {t("itemDialog.progressLabel")}
-            </legend>
-            <p id="item-progress-help" className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            <legend className="px-1 text-sm font-medium text-ink ">{t("itemDialog.progressLabel")}</legend>
+            <p id="item-progress-help" className="text-xs leading-relaxed text-ink-soft ">
               {t("itemDialog.progressHelp")}
             </p>
             <div className="mt-3 grid grid-cols-3 gap-2">
               <div>
-                <label
-                  htmlFor="item-progress-start"
-                  className="block text-xs font-medium text-slate-600 dark:text-slate-300"
-                >
+                <label htmlFor="item-progress-start" className="block text-xs font-medium text-ink-soft ">
                   {t("itemDialog.progressStart")}
                 </label>
                 <input
@@ -286,10 +281,7 @@ export function AddItemDialog({
                 />
               </div>
               <div>
-                <label
-                  htmlFor="item-progress-end"
-                  className="block text-xs font-medium text-slate-600 dark:text-slate-300"
-                >
+                <label htmlFor="item-progress-end" className="block text-xs font-medium text-ink-soft ">
                   {t("itemDialog.progressEnd")}
                 </label>
                 <input
@@ -307,10 +299,7 @@ export function AddItemDialog({
                 />
               </div>
               <div>
-                <label
-                  htmlFor="item-progress-current"
-                  className="block text-xs font-medium text-slate-600 dark:text-slate-300"
-                >
+                <label htmlFor="item-progress-current" className="block text-xs font-medium text-ink-soft ">
                   {t("itemDialog.progressCurrent")}
                 </label>
                 <input
@@ -337,7 +326,7 @@ export function AddItemDialog({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="item-list" className="block text-sm font-medium text-slate-700 dark:text-slate-200">
+              <label htmlFor="item-list" className="block text-sm font-medium text-ink ">
                 {t("itemDialog.listLabel")}
               </label>
               <select
@@ -362,10 +351,7 @@ export function AddItemDialog({
               )}
             </div>
             <div>
-              <label
-                htmlFor="item-target-date"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-200"
-              >
+              <label htmlFor="item-target-date" className="block text-sm font-medium text-ink ">
                 {t("itemDialog.targetDateLabel")}
               </label>
               <input
@@ -380,13 +366,13 @@ export function AddItemDialog({
           </div>
 
           <div>
-            <span id="priority-label" className="block text-sm font-medium text-slate-700 dark:text-slate-200">
+            <span id="priority-label" className="block text-sm font-medium text-ink ">
               {t("itemDialog.priorityLabel")}
             </span>
             <div
               role="radiogroup"
               aria-labelledby="priority-label"
-              className="mt-1.5 inline-flex w-full rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800"
+              className="mt-1.5 inline-flex w-full rounded-xl border border-paper-line bg-paper p-1  "
             >
               {PRIORITIES.map((value) => (
                 <button
@@ -396,10 +382,8 @@ export function AddItemDialog({
                   aria-checked={priority === value}
                   onClick={() => setPriority(value)}
                   className={[
-                    "flex-1 rounded-lg px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500",
-                    priority === value
-                      ? "bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white"
-                      : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white",
+                    "flex-1 rounded-lg px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                    priority === value ? "bg-paper-card text-ink shadow-sm  " : "text-ink-soft hover:text-ink  ",
                   ].join(" ")}
                 >
                   {t(PRIORITY_LABEL_KEYS[value])}
@@ -409,17 +393,10 @@ export function AddItemDialog({
           </div>
 
           <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-            >
+            <button type="button" onClick={onClose} className="btn-secondary">
               {t("common.cancel")}
             </button>
-            <button
-              type="submit"
-              className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
-            >
+            <button type="submit" className="btn-primary px-4 py-2">
               {mode === "edit" ? t("itemDialog.submitEdit") : t("itemDialog.submitAdd")}
             </button>
           </div>

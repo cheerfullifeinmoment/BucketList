@@ -1,5 +1,28 @@
 :root {
   color-scheme: light dark;
+  --paper: #f4eee3;
+  --paper-card: #fffbf3;
+  --ink: #1f1b17;
+  --ink-soft: #675c50;
+  --ink-faint: #968979;
+  --line: #ded3c2;
+  --accent: #a6472c;
+  --accent-strong: #81341f;
+  --on-accent: #fff7ee;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #14110e;
+    --paper-card: #1f1a16;
+    --ink: #f3ebdf;
+    --ink-soft: #b7a897;
+    --ink-faint: #847667;
+    --line: #3e342b;
+    --accent: #e28d63;
+    --accent-strong: #f09c72;
+    --on-accent: #18100b;
+  }
 }
 
 * {
@@ -26,24 +49,30 @@ body {
     "PingFang SC",
     "Microsoft YaHei",
     sans-serif;
-  color: #0f172a;
-  background-color: #f5f2ec;
+  color: var(--ink);
+  background-color: var(--paper);
   background-image:
-    radial-gradient(circle at 12% 18%, rgba(165, 180, 252, 0.55), transparent 42%),
-    radial-gradient(circle at 88% 28%, rgba(253, 230, 138, 0.55), transparent 40%),
-    radial-gradient(circle at 50% 100%, rgba(186, 230, 253, 0.5), transparent 45%);
+    radial-gradient(circle at 14% 18%, rgb(166 71 44 / 0.09), transparent 36%),
+    radial-gradient(circle at 86% 20%, rgb(214 143 71 / 0.12), transparent 38%);
   background-attachment: fixed;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background-image:
+      radial-gradient(circle at 14% 18%, rgb(226 141 99 / 0.1), transparent 36%),
+      radial-gradient(circle at 86% 20%, rgb(214 143 71 / 0.08), transparent 38%);
+  }
 }
 
 .card {
   width: 100%;
   max-width: 460px;
   padding: 36px 32px 30px;
-  border-radius: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  background: rgba(255, 255, 255, 0.8);
-  box-shadow: 0 30px 80px -40px rgba(30, 27, 75, 0.35);
-  backdrop-filter: blur(18px);
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--paper-card);
+  box-shadow: 0 26px 60px -38px rgb(40 28 16 / 0.4);
   text-align: center;
 }
 
@@ -51,27 +80,32 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: #eef2ff;
-  color: #4338ca;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  padding: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family:
+    "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Noto Serif SC", "Source Han Serif SC",
+    "Songti SC", "STSong", "SimSun", serif;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 h1 {
   margin: 18px 0 8px;
-  font-family: Georgia, "Times New Roman", "Songti SC", serif;
-  font-size: 30px;
+  color: var(--ink);
+  font-family:
+    "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Noto Serif SC", "Source Han Serif SC",
+    "Songti SC", "STSong", "SimSun", serif;
+  font-size: 32px;
   line-height: 1.2;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 p {
   margin: 0;
-  color: #475569;
+  color: var(--ink-soft);
   font-size: 14px;
   line-height: 1.7;
   text-wrap: pretty;
@@ -89,25 +123,29 @@ html[lang="zh-CN"] .en {
   gap: 8px;
   margin-top: 24px;
   padding: 12px 22px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #4f46e5, #7c3aed);
-  color: #ffffff;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
-  box-shadow: 0 14px 34px -16px rgba(79, 70, 229, 0.7);
+  box-shadow: 0 2px 0 var(--accent-strong);
   transition:
-    filter 0.2s ease,
+    background-color 0.2s ease,
     transform 0.2s ease;
 }
 
 .btn:hover {
-  filter: brightness(1.08);
+  background: var(--accent-strong);
   transform: translateY(-1px);
 }
 
+.btn:active {
+  transform: translateY(1px);
+}
+
 .btn:focus-visible {
-  outline: 2px solid #4f46e5;
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -119,59 +157,25 @@ html[lang="zh-CN"] .en {
   margin-top: 20px;
   font-size: 12px;
   line-height: 1.65;
-  color: #64748b;
+  color: var(--ink-faint);
 }
 
 .account {
   margin-top: 16px;
   padding: 10px 14px;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(226, 232, 240, 0.65);
+  background: var(--paper);
   font-size: 13px;
-  color: #334155;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 
 code {
   padding: 1px 5px;
   border-radius: 5px;
-  background: rgba(148, 163, 184, 0.22);
+  background: rgb(148 133 116 / 0.18);
   font-size: 0.92em;
-}
-
-@media (prefers-color-scheme: dark) {
-  body {
-    color: #f1f5f9;
-    background-color: #070b17;
-    background-image:
-      radial-gradient(circle at 12% 18%, rgba(79, 70, 229, 0.32), transparent 42%),
-      radial-gradient(circle at 88% 28%, rgba(168, 85, 247, 0.18), transparent 40%),
-      radial-gradient(circle at 50% 100%, rgba(14, 116, 144, 0.24), transparent 45%);
-  }
-
-  .card {
-    border-color: rgba(255, 255, 255, 0.1);
-    background: rgba(15, 23, 42, 0.74);
-    box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.85);
-  }
-
-  .brand {
-    background: rgba(99, 102, 241, 0.16);
-    color: #c7d2fe;
-  }
-
-  p {
-    color: #94a3b8;
-  }
-
-  .account {
-    background: rgba(255, 255, 255, 0.06);
-    color: #cbd5e1;
-  }
-
-  .note {
-    color: #94a3b8;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -179,7 +183,8 @@ code {
     transition: none;
   }
 
-  .btn:hover {
+  .btn:hover,
+  .btn:active {
     transform: none;
   }
 }

@@ -17,8 +17,7 @@ interface DataActionsProps {
 // can export (pretty-printed) fits; still guards against pathological files.
 const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 
-const buttonClass =
-  "inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-md transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80";
+const buttonClass = "icon-button";
 
 export function DataActions({ onAnnounce, onImported }: DataActionsProps) {
   const { lists, items, theme, language, dispatch } = useBucketList();
@@ -122,7 +121,7 @@ export function DataActions({ onAnnounce, onImported }: DataActionsProps) {
           title={t("data.exportTitle")}
           className={buttonClass}
         >
-          <Download className="h-5 w-5" aria-hidden="true" />
+          <Download className="h-[18px] w-[18px]" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -131,7 +130,7 @@ export function DataActions({ onAnnounce, onImported }: DataActionsProps) {
           title={t("data.importTitle")}
           className={buttonClass}
         >
-          <Upload className="h-5 w-5" aria-hidden="true" />
+          <Upload className="h-[18px] w-[18px]" aria-hidden="true" />
         </button>
         <input
           ref={fileInputRef}

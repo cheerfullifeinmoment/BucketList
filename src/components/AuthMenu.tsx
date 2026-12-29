@@ -16,16 +16,16 @@ export function AuthMenu() {
 
   return (
     <>
-      <span className="hidden max-w-[12rem] truncate text-xs font-medium text-white/85 lg:inline" title={signedInLabel}>
+      <span className="hidden max-w-[12rem] truncate text-xs font-medium text-ink-soft lg:inline" title={signedInLabel}>
         {label}
       </span>
       <a
         href="/.auth/logout?post_logout_redirect_uri=/auth/login.html"
         aria-label={t("auth.signOut")}
         title={signedInLabel}
-        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-md transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+        className="icon-button"
       >
-        <LogOut className="h-4 w-4" aria-hidden="true" />
+        <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
       </a>
     </>
   );

@@ -19,46 +19,48 @@ export function ListCard({ list, stats, onOpen, onEdit, onDelete }: ListCardProp
     stats.total === 0 ? t("list.noItems") : t("progress.counts", { completed: stats.completed, total: stats.total });
 
   return (
-    <article className="group relative overflow-hidden rounded-3xl border border-slate-200/70 bg-white/85 shadow-[0_10px_40px_-24px_rgba(15,23,42,0.35)] backdrop-blur transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_60px_-28px_rgba(15,23,42,0.5)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:border-white/10 dark:bg-slate-900/70 dark:shadow-black/40">
-      <div className="relative h-44 overflow-hidden sm:h-48">
+    <article className="group relative overflow-hidden rounded-[1.5rem] border border-paper-line bg-paper-card p-3 shadow-paper transition duration-300 hover:-translate-y-1 hover:shadow-paper-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+      <div className="relative aspect-[16/10] overflow-hidden rounded-[1.05rem] bg-paper-deep">
         <img
           src={cover.src}
           alt=""
-          className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.06] motion-reduce:transition-none"
+          className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.04] motion-reduce:transition-none"
         />
-        <div
-          className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/15 to-transparent"
-          aria-hidden="true"
-        />
-        <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/35 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur">
+        <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-ink/10" aria-hidden="true" />
+        <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-paper-line/70 bg-paper-card/90 px-2.5 py-1 text-xs font-medium text-ink shadow-sm backdrop-blur-sm">
           <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
           {formatCount("item", stats.total)}
         </span>
-        <div className="absolute bottom-4 left-5 right-5">
-          <h3 className="break-words font-serif text-xl font-semibold tracking-tight text-white drop-shadow-sm sm:text-2xl">
-            {list.title}
-          </h3>
-          {list.description && <p className="mt-1 line-clamp-1 text-sm text-white/75">{list.description}</p>}
-        </div>
       </div>
 
-      <div className="space-y-2.5 p-5">
-        <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
-          <span>{progressText}</span>
-          <span className="font-semibold text-slate-700 dark:text-slate-200">{stats.percent}%</span>
+      <div className="px-2 pb-2 pt-4">
+        <div className="flex items-start justify-between gap-4">
+          <h3 className="min-w-0 break-words text-balance font-serif text-2xl font-semibold leading-tight tracking-[-0.02em] text-ink">
+            {list.title}
+          </h3>
+          <span className="shrink-0 font-serif text-2xl font-semibold leading-tight text-accent tabular-nums">
+            {stats.percent}%
+          </span>
         </div>
-        <div
-          className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"
-          role="progressbar"
-          aria-label={t("list.progressAria", { title: list.title })}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={stats.percent}
-        >
+        {list.description && (
+          <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-soft">{list.description}</p>
+        )}
+
+        <div className="mt-4 space-y-2">
+          <div className="text-xs font-medium text-ink-soft">{progressText}</div>
           <div
-            className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 transition-[width] duration-700 ease-out motion-reduce:transition-none"
-            style={{ width: `${stats.percent}%` }}
-          />
+            className="h-1.5 overflow-hidden rounded-full bg-ink/10"
+            role="progressbar"
+            aria-label={t("list.progressAria", { title: list.title })}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={stats.percent}
+          >
+            <div
+              className="h-full rounded-full bg-accent transition-[width] duration-700 ease-out motion-reduce:transition-none"
+              style={{ width: `${stats.percent}%` }}
+            />
+          </div>
         </div>
       </div>
 
@@ -66,16 +68,16 @@ export function ListCard({ list, stats, onOpen, onEdit, onDelete }: ListCardProp
         type="button"
         onClick={() => onOpen(list)}
         aria-label={t("list.openAria", { title: list.title })}
-        className="absolute inset-0 z-10 rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+        className="absolute inset-0 z-10 rounded-[1.5rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
       />
 
-      <div className="absolute right-3 top-3 z-20 flex items-center gap-1.5">
+      <div className="absolute right-5 top-5 z-20 flex items-center gap-1.5">
         <button
           type="button"
           onClick={() => onEdit(list)}
           aria-label={t("list.editAria", { title: list.title })}
           title={t("list.edit")}
-          className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-slate-950/35 text-white backdrop-blur transition hover:bg-slate-950/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+          className="icon-button h-8 w-8 bg-paper-card/90 backdrop-blur-sm active:scale-95"
         >
           <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -84,7 +86,7 @@ export function ListCard({ list, stats, onOpen, onEdit, onDelete }: ListCardProp
           onClick={() => onDelete(list)}
           aria-label={t("list.deleteAria", { title: list.title })}
           title={t("list.delete")}
-          className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-slate-950/35 text-white backdrop-blur transition hover:bg-rose-600/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+          className="icon-button h-8 w-8 bg-paper-card/90 backdrop-blur-sm hover:border-red-700/30 hover:bg-red-50 hover:text-red-700 active:scale-95 dark:hover:bg-red-950/60 dark:hover:text-red-300"
         >
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
