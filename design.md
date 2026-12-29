@@ -1,6 +1,6 @@
 # BucketList — Design Document
 
-> Status: **Implemented — Revision 4** (optional numeric progress ranges, v4 schema).
+> Status: **Implemented — Revision 4** (optional numeric progress ranges, v4 schema, private Azure access control).
 > Scope: A single-page web app for collecting the things you want to see and do inside user-defined lists, tracking progress, and celebrating completions. Client-side only — no account, backend, or database.
 
 ---
@@ -19,6 +19,7 @@
 - Motivation: reward completion with satisfying visual feedback.
 - Works offline: all artwork is bundled, state persists locally.
 - Bilingual interface: English and 简体中文, switchable at any time; the language preference persists with state.
+- Private hosting option: an Azure Static Web Apps deployment can require Microsoft sign-in and limit the whole app to an invited custom role (`owner`).
 - Visually rich but calm: illustrated hero, cover art for lists, soft glass surfaces, warm light palette and deep dark palette.
 - Accessible and responsive (mobile-first → desktop grid).
 
@@ -180,6 +181,7 @@ flowchart TD
     Header --> DataActions
     Header --> LanguageToggle
     Header --> ThemeToggle
+    Header --> AuthMenu
     Header --> ProgressSummary
     ProgressSummary --> ProgressRing
     ListsOverview --> ListCard
@@ -202,6 +204,9 @@ BucketList/
 ├─ tailwind.config.ts
 ├─ design.md
 ├─ README.md
+├─ public/
+│  ├─ staticwebapp.config.json   # Azure SWA route rules, roles, 401/403 overrides
+│  └─ auth/                      # standalone bilingual login / unauthorized pages + CSS
 └─ src/
    ├─ main.tsx
    ├─ App.tsx                  # overview ↔ list detail, dialogs, announcements
@@ -226,6 +231,7 @@ BucketList/
    ├─ hooks/
    │  ├─ useBucketList.ts
    │  ├─ useTheme.ts
+   │  ├─ useStaticWebAuth.ts     # reads /.auth/me only in production builds
    │  └─ usePersistentStorage.ts
    ├─ components/
    │  ├─ Header.tsx            # hero illustration, brand, controls, overall progress
@@ -245,6 +251,7 @@ BucketList/
    │  ├─ DataActions.tsx       # JSON export / import
    │  ├─ StorageStatus.tsx     # persistent storage + save-failure status
    │  ├─ LanguageToggle.tsx    # English ↔ 中文 switch in the hero
+   │  ├─ AuthMenu.tsx          # signed-in account + sign-out on Static Web Apps
    │  └─ ThemeToggle.tsx
    ├─ utils/
    │  ├─ dates.ts              # locale-aware date formatting
@@ -315,6 +322,7 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 | `StorageStatus`      | Small confirmation when storage is persisted; save-failure alert (declined/unsupported requests stay silent)                          | — (reads context)                                                  |
 | `ThemeToggle`        | Cycles light → dark → system                                                                                                          | —                                                                  |
 | `LanguageToggle`     | Switches English ↔ 中文, shows the current language (`EN` / `中文`)                                                                   | — (reads context)                                                  |
+| `AuthMenu`           | In production builds, reads `/.auth/me` and shows the signed-in account + sign-out link; hidden locally                               | — (reads context)                                                  |
 
 **Card interactions:** complete checkbox (optimistic instant + confetti unless reduced motion), hover/focus reveals edit/delete on items; list cards are opened by clicking anywhere on the card, with edit/delete icon buttons overlaid on the cover.
 
@@ -423,6 +431,7 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 - **Unit (Vitest):** `reducer.ts` (item + list + language actions, progress range validation, completion sync, cascade delete, moves, reset), `selectors.ts` (filter/sort, weighted stats with partial progress, per-list stats), `storage.ts` (v4 validation, v3/v2/v1 migration, legacy key loading, strict backup parsing including progress ranges, serialization), `persistence.ts` (unsupported/granted/denied/exception paths), `i18n/translations.test.ts` (every key present in both languages, matching placeholders, interpolation), `utils/dates.test.ts` (localized date formats), `utils/progress.test.ts` (fractions, clamping, defaults).
 - **Component (React Testing Library):** `AddItemDialog` validation/prefill/list selection/progress-range validation, `ListDialog` validation/cover selection/edit prefill, `ItemCard` rendering/callbacks/progress bar, `DataActions` import rejection/confirmation/cancel/export/legacy upgrade, `StorageStatus` (confirmation when persisted, silent on declined/unsupported requests, save-failure alert).
 - **Integration:** `App.test.tsx` creates a list, adds two items, completes one, returns to the overview and asserts the list card and overall progress are computed from the items; a second test switches the UI to Chinese and back, checking translated copy and `<html lang>`; a third test adds an item with start 0 / end 100 / current 23 and verifies 23% on the item, list and overview.
+- **Hosting/auth:** `auth/staticWebAppConfig.test.ts` validates the SWA route rules (`owner`-only catch-all, anonymous `/auth/*` and `/.auth/*`, blocked non-Microsoft providers, 401 → login page, 403 → unauthorized page) and the shipped auth pages; `components/AuthMenu.test.tsx` covers no-request local mode, signed-in display/sign-out link, and empty session handling.
 - **Visual/manual:** light/dark, desktop/mobile widths, seeded overview and list detail (rendered via headless Chrome during development).
 
 ---
@@ -447,3 +456,39 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 - **English and 中文** are the supported languages. The UI is auto-detected from the browser on first visit, can be switched any time from the hero, is stored in `PersistedState.language`, and travels with v3 backups. All copy lives in the typed dictionary in `src/i18n/translations.ts`; adding another language means adding a dictionary entry and a `Language` union member.
 - The brand label is localized as **BucketList** (English) / **愿望清单** (中文), including `document.title` and both in-app brand labels (hero pill and list-detail header).
 - **Optional numeric progress ranges** are per item (`progress: { start, end, current? }`). Lists and overall progress use the average of item progress fractions, so a book read to page 23 of 100 contributes 23%. Completion is derived from the range; items without a range behave exactly as before (0% or 100%). Stored under schema v4.
+
+---
+
+## 12. Hosting & access control (Azure Static Web Apps)
+
+The app is a static Vite build (`dist`) and can be hosted on Azure Static Web Apps (SWA). Authentication is handled entirely at the SWA edge — the React app never implements login, stores tokens or handles passwords.
+
+### Route rules (`public/staticwebapp.config.json`, copied to `dist`)
+
+- `/*` requires the custom role `owner`; anonymous visitors receive `401`, which is overridden to a `302` redirect to `/auth/login.html`.
+- `/auth/*` (login page, unauthorized page, shared CSS) and `/.auth/*` are accessible to `anonymous` so the login flow works.
+- Built-in providers other than Microsoft Entra ID are blocked with `404` (`/.auth/login/github`, `google`, `facebook`, `twitter`, `x`); `/.auth/login/aad` remains the only sign-in route.
+- Authenticated users who lack `owner` receive `403`, rewritten to `/auth/unauthorized.html` (shows the signed-in account and a sign-out / switch-account link).
+- Global security headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`.
+
+### Static auth pages
+
+- `/auth/login.html`: branded bilingual page; primary action goes to `/.auth/login/aad?post_login_redirect_uri=/`. If the visitor is already an `owner`, it offers a direct link into the app instead.
+- `/auth/unauthorized.html`: branded bilingual page for signed-in non-owners; reads `/.auth/me` to show the current account and links to `/.auth/logout?post_logout_redirect_uri=/auth/login.html`.
+- Both pages are self-contained (inline JS + `/auth/auth.css`) and follow the browser language (`zh*` → 中文, otherwise English), light/dark via `prefers-color-scheme`.
+
+### In-app account menu
+
+- `useStaticWebAuthUser` calls `/.auth/me` (with `credentials: "same-origin"`) only when `import.meta.env.PROD` is true; local `npm run dev`, tests and non-SWA hosts stay auth-free and make no auth request.
+- When a principal is returned, `AuthMenu` (in the hero controls) shows `userDetails` (the invited Microsoft account email) on wide screens and a sign-out link; otherwise it renders nothing.
+
+### Azure setup (one-time, done by the owner)
+
+1. Create a Static Web App (Free plan is sufficient for built-in auth, custom-role invitations and route rules) connected to the GitHub repo: app location `/`, output location `dist`, no API. Azure creates the GitHub Actions workflow.
+2. Open the site: anonymous visits redirect to `/auth/login.html`. Sign in with Microsoft — until invited, the site shows the unauthorized page.
+3. In the SWA resource → **Settings → Role Management → Invite**: authorization provider **Microsoft Entra ID**, invitee details = the Microsoft account email, domain = the site domain, role = `owner`, expiry ≤ 168 hours, generate and open the invitation link while signed in with that account. The account then receives the `owner` role and can enter the app.
+4. Verify: sign out → login page; sign in with a different Microsoft account → unauthorized page; `/` loads only for the invited account. `npm run dev` stays login-free for local development.
+
+SWA's preconfigured Microsoft Entra ID provider accepts any Microsoft account for authentication; authorization is enforced by the invitation-only `owner` role (other accounts get `403`). Restricting sign-in to one Entra tenant at the identity-provider level requires SWA Standard with a custom Entra ID registration. Invitations are provider-specific, so blocking GitHub/Google/etc. does not affect the Microsoft Entra ID invitation flow.
+
+Auth protects access to the deployed app; it does not move data to the cloud. Each browser origin (`localhost:5173`, the Azure domain, a custom domain) keeps its own `localStorage`; use JSON export/import to move data between them. Local builds do not enforce SWA route rules or expose `/.auth/me`; use SWA CLI if you need to emulate the rules locally.

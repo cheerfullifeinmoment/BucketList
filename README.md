@@ -11,6 +11,7 @@ A local-first bucket list app built with React, Vite, TypeScript, and Tailwind C
 ## Features
 
 - **English / 简体中文 interface** with a one-click language toggle in the hero — auto-detects Chinese browser locales on first visit, remembers your choice, and includes it in backups
+- **Private Azure deployment**: Azure Static Web Apps built-in Microsoft Entra ID sign-in, limited to an invited `owner` role, with branded bilingual login / no-access pages
 - **User-defined lists** with a name, optional description, and one of six built-in illustrated covers (for example “豆瓣电影 250”, “Places to visit”, “Books to read”)
 - **Items live inside lists**: add, edit, move between lists, complete, and delete them with priority, target date, and notes
 - **Optional numeric progress ranges**: give an item a start value, end value and current value (e.g. read page 23 of a 100-page book → 23% progress); optional and fully bilingual
@@ -63,6 +64,26 @@ In the add/edit item dialog, fill the optional **Start / End / Current** fields 
 - If saving fails (quota exceeded, storage blocked, private mode), a warning tells you to export a backup before closing the tab.
 - Persistent storage is not a backup: clearing site data, using another browser/device, or uninstalling the browser still removes it. Export a JSON backup regularly and keep it somewhere safe.
 
+## Private access on Azure Static Web Apps
+
+The repo includes everything needed for edge authentication on Azure Static Web Apps: [`public/staticwebapp.config.json`](./public/staticwebapp.config.json) plus standalone bilingual pages under [`public/auth/`](./public/auth/). No login code, tokens or secrets live in the React app.
+
+![Private sign-in page](./docs/screenshots/login.png)
+
+- Every app route requires the custom role `owner`. Anonymous visitors are redirected to `/auth/login.html`; signed-in accounts without `owner` see `/auth/unauthorized.html` (with their account email and a sign-out / switch-account link).
+- Only Microsoft Entra ID sign-in is enabled (`/.auth/login/aad`); GitHub, Google, Facebook, X and Twitter login routes return `404`.
+- When hosted on SWA, the hero also shows the signed-in account and a sign-out button (`useStaticWebAuthUser` reads `/.auth/me` only in production builds). Local `npm run dev` stays login-free and makes no auth request.
+- **You sign in with your Microsoft account** (the one you invite). The app never sees your password; Azure Static Web Apps manages the session cookie. SWA's preconfigured provider accepts any Microsoft account to authenticate, but only the invited `owner` role can open the app — everyone else gets the unauthorized page. To restrict at the tenant level too, use SWA Standard with a custom Entra ID registration.
+
+### One-time Azure setup
+
+1. Create an **Azure Static Web App** (Free plan works) connected to this GitHub repo: app location `/`, output location `dist`, no API. Azure adds the GitHub Actions workflow automatically.
+2. Open the site URL once: you will land on the login page. Sign in with Microsoft — before being invited, you will see the no-access page.
+3. In the Static Web App resource: **Settings → Role Management → Invite**. Choose authorization provider **Microsoft Entra ID**, enter your Microsoft account email, pick the site domain, set role to `owner`, set expiry (max 168 hours), generate the invite link and open it while signed in with that same Microsoft account. Your account is now an `owner`.
+4. Verify: sign out → login page; sign in with another Microsoft account → no-access page; the app opens only for your invited account.
+
+Local development (`npm run dev`) ignores SWA route rules (no login needed). Auth gates access to the deployed app only: data still lives in each browser origin's `localStorage`, so export a JSON backup from `localhost` and import it on the Azure origin if you want to move your local data. See [design.md §12](./design.md) for details.
+
 ## Getting started
 
 ```powershell
@@ -92,12 +113,16 @@ src/
   components/    Header, ListsOverview, ListCard, ListDialog, Toolbar, ItemList, ItemCard, LanguageToggle, dialogs, etc.
   constants/     covers.ts (cover options), priorities.ts (priority labels / badges / rank)
   hooks/         useBucketList, useTheme, usePersistentStorage
+                 + useStaticWebAuth (reads /.auth/me only in production builds)
   i18n/          translations.ts (typed en/zh dictionaries), useI18n.ts, detectLanguage.ts
   store/         reducer (lists + items + language + progress sync), selectors (weighted derived stats), storage (v4 + v3/v2/v1 migration), persistence, context/provider
   test/          Test setup
   utils/         ID and locale-aware date helpers, progress.ts (range validation + fractions)
   App.tsx        Overview / list detail composition, dialogs and announcements
   main.tsx       Entry point
+public/
+  staticwebapp.config.json  Azure SWA route rules, owner-only access, 401/403 handling
+  auth/                     standalone bilingual login.html / unauthorized.html + auth.css
 ```
 
 Build output goes to `dist/`. Design previews live in `docs/screenshots/`.

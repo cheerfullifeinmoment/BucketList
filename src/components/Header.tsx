@@ -1,6 +1,7 @@
 import { Sparkles } from "lucide-react";
 import heroImage from "../assets/hero.svg";
 import { useI18n } from "../i18n/useI18n";
+import { AuthMenu } from "./AuthMenu";
 import { DataActions } from "./DataActions";
 import { LanguageToggle } from "./LanguageToggle";
 import { ProgressSummary } from "./ProgressSummary";
@@ -33,6 +34,7 @@ export function Header({ onAnnounce, onImported }: HeaderProps) {
             <DataActions onAnnounce={onAnnounce} onImported={onImported} />
             <LanguageToggle />
             <ThemeToggle />
+            <AuthMenu />
           </div>
         </div>
 

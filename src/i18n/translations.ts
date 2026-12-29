@@ -25,6 +25,8 @@ export const en = {
   "theme.aria": "Theme: {label}. Click to change.",
 
   "language.switchAria": "Switch language to Chinese",
+  "auth.signedInAs": "Signed in as {name}",
+  "auth.signOut": "Sign out",
 
   "progress.overall": "Overall progress",
   "progress.summary.one": "{completed} of {total} item done · {lists}",
@@ -209,6 +211,8 @@ export const zh: Record<TranslationKey, string> = {
   "theme.aria": "主题：{label}。点击切换。",
 
   "language.switchAria": "切换为英文",
+  "auth.signedInAs": "已登录：{name}",
+  "auth.signOut": "退出登录",
 
   "progress.overall": "总体进度",
   "progress.summary.one": "已完成 {completed}/{total} 项 · {lists}",

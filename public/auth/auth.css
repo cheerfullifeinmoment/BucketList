@@ -1,0 +1,185 @@
+:root {
+  color-scheme: light dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  font-family:
+    Inter,
+    "Segoe UI Variable Display",
+    -apple-system,
+    "Segoe UI",
+    system-ui,
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  color: #0f172a;
+  background-color: #f5f2ec;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(165, 180, 252, 0.55), transparent 42%),
+    radial-gradient(circle at 88% 28%, rgba(253, 230, 138, 0.55), transparent 40%),
+    radial-gradient(circle at 50% 100%, rgba(186, 230, 253, 0.5), transparent 45%);
+  background-attachment: fixed;
+}
+
+.card {
+  width: 100%;
+  max-width: 460px;
+  padding: 36px 32px 30px;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 30px 80px -40px rgba(30, 27, 75, 0.35);
+  backdrop-filter: blur(18px);
+  text-align: center;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 18px 0 8px;
+  font-family: Georgia, "Times New Roman", "Songti SC", serif;
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+p {
+  margin: 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+
+html[lang="en"] .zh,
+html[lang="zh-CN"] .en {
+  display: none;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 24px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4f46e5, #7c3aed);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 14px 34px -16px rgba(79, 70, 229, 0.7);
+  transition:
+    filter 0.2s ease,
+    transform 0.2s ease;
+}
+
+.btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.btn:focus-visible {
+  outline: 2px solid #4f46e5;
+  outline-offset: 3px;
+}
+
+.btn + .note {
+  margin-top: 20px;
+}
+
+.note {
+  margin-top: 20px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: #64748b;
+}
+
+.account {
+  margin-top: 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(226, 232, 240, 0.65);
+  font-size: 13px;
+  color: #334155;
+  overflow-wrap: anywhere;
+}
+
+code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(148, 163, 184, 0.22);
+  font-size: 0.92em;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    color: #f1f5f9;
+    background-color: #070b17;
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(79, 70, 229, 0.32), transparent 42%),
+      radial-gradient(circle at 88% 28%, rgba(168, 85, 247, 0.18), transparent 40%),
+      radial-gradient(circle at 50% 100%, rgba(14, 116, 144, 0.24), transparent 45%);
+  }
+
+  .card {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: rgba(15, 23, 42, 0.74);
+    box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.85);
+  }
+
+  .brand {
+    background: rgba(99, 102, 241, 0.16);
+    color: #c7d2fe;
+  }
+
+  p {
+    color: #94a3b8;
+  }
+
+  .account {
+    background: rgba(255, 255, 255, 0.06);
+    color: #cbd5e1;
+  }
+
+  .note {
+    color: #94a3b8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+
+  .btn:hover {
+    transform: none;
+  }
+}
