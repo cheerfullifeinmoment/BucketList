@@ -1,6 +1,17 @@
 import { DEFAULT_COVER_ID, isCoverId } from "../constants/covers";
+import { DEFAULT_COLOR_THEME, isColorTheme } from "../constants/colorThemes";
 import { detectLanguage } from "../i18n/detectLanguage";
-import type { BucketItem, CoverId, GoalList, ItemProgress, Language, PersistedState, Priority, Theme } from "../types";
+import type {
+  BucketItem,
+  ColorTheme,
+  CoverId,
+  GoalList,
+  ItemProgress,
+  Language,
+  PersistedState,
+  Priority,
+  Theme,
+} from "../types";
 import { normalizeProgress } from "../utils/progress";
 
 export const STORAGE_KEY = "bucketlist:state";
@@ -12,6 +23,7 @@ export const EMPTY_STATE: PersistedState = {
   lists: [],
   items: [],
   theme: "system",
+  palette: DEFAULT_COLOR_THEME,
   language: detectLanguage(),
 };
 
@@ -33,6 +45,7 @@ interface StateContent {
   lists: GoalList[];
   items: BucketItem[];
   theme: Theme;
+  palette: ColorTheme;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -41,6 +54,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function normalizeTheme(value: unknown): Theme {
   return typeof value === "string" && THEMES.has(value) ? (value as Theme) : "system";
+}
+
+function normalizeColorTheme(value: unknown): ColorTheme {
+  return isColorTheme(value) ? value : DEFAULT_COLOR_THEME;
 }
 
 function normalizeLanguage(value: unknown): Language | null {
@@ -154,7 +171,12 @@ function normalizeContent(raw: Record<string, unknown>, strict: boolean): StateC
     items.push(item);
   }
 
-  return { lists, items, theme: normalizeTheme(raw.theme) };
+  return {
+    lists,
+    items,
+    theme: normalizeTheme(raw.theme),
+    palette: normalizeColorTheme(raw.palette),
+  };
 }
 
 function buildState(content: StateContent, language: Language): PersistedState {
@@ -163,6 +185,7 @@ function buildState(content: StateContent, language: Language): PersistedState {
     lists: content.lists,
     items: content.items,
     theme: content.theme,
+    palette: content.palette,
     language,
   };
 }
@@ -262,7 +285,10 @@ function migrateV1(raw: Record<string, unknown>, strict: boolean, fallbackLangua
       updatedAt: latest || earliest || fallbackTimestamp,
     }));
 
-  return buildState({ lists, items, theme: normalizeTheme(raw.theme) }, fallbackLanguage);
+  return buildState(
+    { lists, items, theme: normalizeTheme(raw.theme), palette: normalizeColorTheme(raw.palette) },
+    fallbackLanguage,
+  );
 }
 
 /** Lenient conversion used when loading local state. Unknown shapes become the empty state. */
@@ -279,6 +305,7 @@ export function migrate(raw: unknown, fallbackLanguage: Language = detectLanguag
  * Strict parser for backup files. A v4 backup must be fully valid (valid
  * language and progress ranges); valid v3/v2/v1 backups are upgraded to v4.
  * Backups without a language keep the current UI language as their fallback.
+ * Older backups without a palette keep the default terracotta palette.
  */
 export function parseImportedState(raw: unknown, fallbackLanguage: Language = detectLanguage()): PersistedState | null {
   if (!isRecord(raw)) return null;

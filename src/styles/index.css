@@ -37,6 +37,102 @@
     --moss-soft: 36 49 38;
   }
 
+  :root[data-palette="indigo"]:not(.dark) {
+    --paper: 238 240 242;
+    --paper-raised: 250 251 252;
+    --paper-deep: 225 229 234;
+    --line: 210 218 227;
+    --ink: 27 33 42;
+    --ink-soft: 82 94 108;
+    --ink-faint: 124 136 149;
+    --accent: 61 95 138;
+    --accent-strong: 44 72 110;
+    --accent-soft: 223 232 242;
+    --on-accent: 247 250 255;
+    --moss: 66 99 74;
+    --moss-soft: 224 233 226;
+  }
+
+  .dark[data-palette="indigo"] {
+    --paper: 16 22 29;
+    --paper-raised: 25 33 43;
+    --paper-deep: 34 44 56;
+    --line: 52 66 83;
+    --ink: 237 241 246;
+    --ink-soft: 176 188 201;
+    --ink-faint: 125 138 153;
+    --accent: 126 166 216;
+    --accent-strong: 150 184 227;
+    --accent-soft: 38 54 74;
+    --on-accent: 11 22 35;
+    --moss: 151 192 158;
+    --moss-soft: 35 54 41;
+  }
+
+  :root[data-palette="plum"]:not(.dark) {
+    --paper: 245 238 240;
+    --paper-raised: 255 251 253;
+    --paper-deep: 233 221 226;
+    --line: 221 203 212;
+    --ink: 33 26 30;
+    --ink-soft: 102 84 93;
+    --ink-faint: 153 133 143;
+    --accent: 141 63 93;
+    --accent-strong: 109 45 70;
+    --accent-soft: 241 220 228;
+    --on-accent: 255 247 250;
+    --moss: 74 99 80;
+    --moss-soft: 225 233 226;
+  }
+
+  .dark[data-palette="plum"] {
+    --paper: 23 17 20;
+    --paper-raised: 34 25 32;
+    --paper-deep: 46 34 42;
+    --line: 70 53 64;
+    --ink: 244 236 240;
+    --ink-soft: 193 173 183;
+    --ink-faint: 140 119 130;
+    --accent: 216 143 169;
+    --accent-strong: 231 165 188;
+    --accent-soft: 74 44 58;
+    --on-accent: 31 15 23;
+    --moss: 154 192 160;
+    --moss-soft: 36 53 39;
+  }
+
+  :root[data-palette="pine"]:not(.dark) {
+    --paper: 238 241 235;
+    --paper-raised: 250 252 248;
+    --paper-deep: 224 231 222;
+    --line: 207 218 205;
+    --ink: 27 33 29;
+    --ink-soft: 85 96 90;
+    --ink-faint: 127 139 132;
+    --accent: 47 107 90;
+    --accent-strong: 34 82 68;
+    --accent-soft: 220 234 228;
+    --on-accent: 244 251 248;
+    --moss: 82 108 71;
+    --moss-soft: 228 235 221;
+  }
+
+  .dark[data-palette="pine"] {
+    --paper: 16 23 21;
+    --paper-raised: 24 34 31;
+    --paper-deep: 33 48 43;
+    --line: 51 72 64;
+    --ink: 236 242 239;
+    --ink-soft: 176 191 184;
+    --ink-faint: 124 141 132;
+    --accent: 125 184 163;
+    --accent-strong: 148 201 182;
+    --accent-soft: 36 61 53;
+    --on-accent: 10 25 20;
+    --moss: 155 193 159;
+    --moss-soft: 36 53 42;
+  }
+
   html {
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;

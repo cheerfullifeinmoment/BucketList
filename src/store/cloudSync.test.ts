@@ -28,9 +28,23 @@ const item: BucketItem = {
   updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
-const base: PersistedState = { version: 4, lists: [list], items: [item], theme: "light", language: "en" };
+const base: PersistedState = {
+  version: 4,
+  lists: [list],
+  items: [item],
+  theme: "light",
+  palette: "terracotta",
+  language: "en",
+};
 
-const empty: PersistedState = { version: 4, lists: [], items: [], theme: "light", language: "en" };
+const empty: PersistedState = {
+  version: 4,
+  lists: [],
+  items: [],
+  theme: "light",
+  palette: "terracotta",
+  language: "en",
+};
 
 function remoteDoc(state: PersistedState, etag = '"etag-1"'): CloudDocument {
   return { state, etag };
@@ -43,6 +57,7 @@ describe("hashState", () => {
       lists: [list],
       language: base.language,
       theme: base.theme,
+      palette: base.palette,
       version: base.version,
     } as PersistedState;
     expect(hashState(base)).toBe(hashState(reordered));
@@ -50,6 +65,7 @@ describe("hashState", () => {
 
   it("changes when the content changes", () => {
     expect(hashState({ ...base, theme: "dark" })).not.toBe(hashState(base));
+    expect(hashState({ ...base, palette: "indigo" })).not.toBe(hashState(base));
   });
 });
 

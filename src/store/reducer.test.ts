@@ -17,7 +17,14 @@ const secondList: GoalList = {
   cover: "forest",
 };
 
-const baseState: PersistedState = { version: 4, lists: [list], items: [], theme: "system", language: "en" };
+const baseState: PersistedState = {
+  version: 4,
+  lists: [list],
+  items: [],
+  theme: "system",
+  palette: "terracotta",
+  language: "en",
+};
 
 const draft = {
   listId: "list-1",
@@ -136,21 +143,31 @@ describe("reducer", () => {
   });
 
   it("imports state, sets theme and resets lists and items while keeping the theme", () => {
-    const withTheme = reducer(baseState, { type: "SET_THEME", payload: { theme: "dark" } });
+    const withPalette = reducer(baseState, { type: "SET_PALETTE", payload: { palette: "pine" } });
+    const withTheme = reducer(withPalette, { type: "SET_THEME", payload: { theme: "dark" } });
     const withItem = reducer(withTheme, { type: "ADD_ITEM", payload: draft });
     const reset = reducer(withItem, { type: "RESET" });
     expect(reset.lists).toHaveLength(0);
     expect(reset.items).toHaveLength(0);
     expect(reset.theme).toBe("dark");
+    expect(reset.palette).toBe("pine");
 
     const imported = reducer(baseState, {
       type: "IMPORT_STATE",
-      payload: { version: 4, lists: [secondList], items: withItem.items, theme: "light", language: "zh" },
+      payload: {
+        version: 4,
+        lists: [secondList],
+        items: withItem.items,
+        theme: "light",
+        palette: "plum",
+        language: "zh",
+      },
     });
     expect(imported.lists).toHaveLength(1);
     expect(imported.lists[0].id).toBe("list-2");
     expect(imported.items).toHaveLength(1);
     expect(imported.theme).toBe("light");
+    expect(imported.palette).toBe("plum");
     expect(imported.language).toBe("zh");
   });
 

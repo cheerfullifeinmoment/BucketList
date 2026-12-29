@@ -27,6 +27,7 @@ function DataSnapshot() {
 const existing: PersistedState = {
   version: 4,
   theme: "light",
+  palette: "terracotta",
   language: "en",
   lists: [
     {
@@ -53,6 +54,7 @@ const existing: PersistedState = {
 const backup: PersistedState = {
   version: 4,
   theme: "dark",
+  palette: "indigo",
   language: "en",
   lists: [
     {

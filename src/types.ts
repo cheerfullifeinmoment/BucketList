@@ -2,6 +2,8 @@ export type Priority = "low" | "medium" | "high";
 
 export type Theme = "light" | "dark" | "system";
 
+export type ColorTheme = "terracotta" | "indigo" | "plum" | "pine";
+
 export type Language = "en" | "zh";
 
 export type CoverId = "aurora" | "sunrise" | "lagoon" | "forest" | "blossom" | "cosmos";
@@ -82,5 +84,6 @@ export interface PersistedState {
   lists: GoalList[];
   items: BucketItem[];
   theme: Theme;
+  palette: ColorTheme;
   language: Language;
 }

@@ -1,5 +1,6 @@
 const PRIORITIES = new Set(["low", "medium", "high"]);
 const THEMES = new Set(["light", "dark", "system"]);
+const PALETTES = new Set(["terracotta", "indigo", "plum", "pine"]);
 const LANGUAGES = new Set(["en", "zh"]);
 const COVERS = new Set(["aurora", "sunrise", "lagoon", "forest", "blossom", "cosmos"]);
 
@@ -28,6 +29,8 @@ function validateState(state) {
   if (state.version !== 4) return false;
   if (!Array.isArray(state.lists) || !Array.isArray(state.items)) return false;
   if (typeof state.theme !== "string" || !THEMES.has(state.theme)) return false;
+  // Palette is optional so states written by older clients remain syncable.
+  if (state.palette !== undefined && (typeof state.palette !== "string" || !PALETTES.has(state.palette))) return false;
   if (typeof state.language !== "string" || !LANGUAGES.has(state.language)) return false;
 
   const listIds = new Set();

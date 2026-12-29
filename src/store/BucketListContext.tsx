@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import { DEFAULT_COLOR_THEME, isColorTheme } from "../constants/colorThemes";
 import { useCloudSync } from "../hooks/useCloudSync";
 import { BucketListContext, type BucketListContextValue } from "./context";
 import { reducer } from "./reducer";
@@ -8,6 +9,7 @@ import { loadState, saveState } from "./storage";
 export function BucketListProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, () => loadState());
   const [storageError, setStorageError] = useState(false);
+  const palette = isColorTheme(state.palette) ? state.palette : DEFAULT_COLOR_THEME;
   const stateRef = useRef(state);
   stateRef.current = state;
   const { status: cloudStatus, conflict: cloudConflict, resolveConflict } = useCloudSync(state, dispatch);
@@ -41,13 +43,24 @@ export function BucketListProvider({ children }: { children: ReactNode }) {
       lists: state.lists,
       items: state.items,
       theme: state.theme,
+      palette,
       language: state.language,
       stats: selectStats(state.items),
       storageError,
       cloudSync: { status: cloudStatus, conflict: cloudConflict, resolveConflict },
       dispatch,
     }),
-    [state.lists, state.items, state.theme, state.language, storageError, cloudStatus, cloudConflict, resolveConflict],
+    [
+      state.lists,
+      state.items,
+      state.theme,
+      palette,
+      state.language,
+      storageError,
+      cloudStatus,
+      cloudConflict,
+      resolveConflict,
+    ],
   );
 
   return <BucketListContext.Provider value={value}>{children}</BucketListContext.Provider>;

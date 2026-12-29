@@ -16,9 +16,9 @@ A private, local-first bucket list app built with React, Vite, TypeScript, and T
 - **User-defined lists** with a name, optional description, and one of six built-in illustrated covers (for example “豆瓣电影 250”, “Places to visit”, “Books to read”)
 - **Items live inside lists**: add, edit, move between lists, complete, and delete them with priority, target date, and notes
 - **Optional numeric progress ranges**: give an item a start value, end value and current value (e.g. read page 23 of a 100-page book → 23% progress); optional and fully bilingual
-- **Progress is derived from the items themselves**: every list card on the overview shows its item count, completed count and percentage; ranged items contribute partial progress; the hero shows overall progress across all lists
+- **Progress is derived from the items themselves**: every list card on the overview shows its item count, completed count and percentage; ranged items contribute partial progress; the masthead shows overall progress across all lists
 - Search, status filter, and sort inside each list
-- Light / dark / system theme with a full-width illustrated hero, glass panels, serif display headings, and soft gradient background blobs
+- **Four paper-and-ink palettes** (terracotta, indigo, plum and pine), each with light and dark variants plus a system appearance mode, remembered in your data and applied to the signed-in app and auth pages
 - **Browser-first persistence**: every change saves to `localStorage` immediately (works offline and without a backend), with a best-effort persistent-storage request and a save-failure warning; cloud sync runs alongside it
 - Export/import JSON backups from the header remain available as a manual backup and for moving data between accounts (schema v4; legacy v1/v2/v3 backups are upgraded on import)
 - Flushes pending writes when the tab is hidden or closed
@@ -60,15 +60,15 @@ In the add/edit item dialog, fill the optional **Start / End / Current** fields 
   - A stored **v3** state/backup (no progress fields) upgrades in place to v4.
   - A stored **v2** state (no language field) upgrades in place to v4; its language is detected from the browser.
   - State stored under the old `bucketlist:v1` key is read automatically when no newer state exists. Each old category that actually contains items becomes a list of the same name (`Travel`, `Career`, `Adventure`, `Skills`, `Personal`) with a matching cover, and the old key is left untouched as a fallback.
-- On load the app quietly asks the browser to mark its storage as persistent (`navigator.storage.persist()`). When granted, a small confirmation appears under the hero and the browser won't evict the list automatically under storage pressure. Chrome decides silently from site engagement (bookmarks, installing as an app, repeat visits) and often declines on a fresh or local origin — that is **not** a save error, so the app simply keeps saving to `localStorage` and shows no warning. Firefox may prompt; private windows and some browsers don't support the API. Exporting a JSON backup remains the reliable safeguard because clearing site data always removes local data.
-- The download button exports `{ version: 4, lists, items, theme, language }` as a dated JSON file (items may include `progress: { start, end, current? }`). The upload button imports a backup: v4 files are validated strictly (valid language, valid progress ranges, and any malformed entry, duplicate id, orphan item or unknown cover rejects the whole file), v1/v2/v3 backups are upgraded to v4 (v3 keeps its stored language; v1/v2 keep the current UI language when they have none), and the current data is replaced only after you confirm.
+- On load the app quietly asks the browser to mark its storage as persistent (`navigator.storage.persist()`). When granted, a small shield appears in the top toolbar and the browser won't evict the list automatically under storage pressure. Chrome decides silently from site engagement (bookmarks, installing as an app, repeat visits) and often declines on a fresh or local origin — that is **not** a save error, so the app simply keeps saving to `localStorage` and shows no warning. Firefox may prompt; private windows and some browsers don't support the API. Exporting a JSON backup remains the reliable safeguard because clearing site data always removes local data.
+- The download button exports `{ version: 4, lists, items, theme, palette, language }` as a dated JSON file (items may include `progress: { start, end, current? }`). The upload button imports a backup: v4 files are validated strictly (valid language, valid progress ranges, and any malformed entry, duplicate id, orphan item or unknown cover rejects the whole file), v1/v2/v3 backups are upgraded to v4 (v3 keeps its stored language; v1/v2 keep the current UI language when they have none), and the current data is replaced only after you confirm.
 - If saving fails (quota exceeded, storage blocked, private mode), a warning tells you to export a backup before closing the tab.
 - Persistent storage is not a backup: clearing site data, using another browser/device, or uninstalling the browser still removes it. Export a JSON backup regularly and keep it somewhere safe.
 - Cloud sync is not a versioned backup by default: it keeps one current document per owner, and resolving a conflict with “Overwrite cloud with this browser” replaces the cloud copy. Keep periodic JSON exports if you want history.
 
 ## Cloud sync (optional)
 
-Cloud sync stores **one JSON document per owner** — the same `{ version: 4, lists, items, theme, language }` shape used by `localStorage` and backups — in private Azure Blob Storage. It is designed for one person using several browsers or devices.
+Cloud sync stores **one JSON document per owner** — the same `{ version: 4, lists, items, theme, palette, language }` shape used by `localStorage` and backups — in private Azure Blob Storage. It is designed for one person using several browsers or devices.
 
 ### How it works
 

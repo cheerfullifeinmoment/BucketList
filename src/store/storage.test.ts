@@ -59,6 +59,7 @@ const validState: PersistedState = {
   lists: [list],
   items: [validItem, itemWithProgress],
   theme: "dark",
+  palette: "indigo",
   language: "en",
 };
 
@@ -102,7 +103,7 @@ describe("storage", () => {
     expect(saveState(EMPTY_STATE, storage)).toBe(false);
   });
 
-  it("migrate keeps valid v4 entries, drops malformed ones, and falls back theme, cover, language and invalid progress", () => {
+  it("migrate keeps valid v4 entries, drops malformed ones, and falls back palette, theme, cover, language and invalid progress", () => {
     const raw = {
       version: 4,
       lists: [list, { ...list, id: "list-2", cover: "neon" }, { id: "broken" }, { ...list }],
@@ -116,6 +117,7 @@ describe("storage", () => {
         { ...validItem, title: "Duplicate id" },
       ],
       theme: "neon",
+      palette: "neon",
       language: "fr",
     };
     const migrated = migrate(raw, "en");
@@ -129,6 +131,7 @@ describe("storage", () => {
     expect(migrated.items[2].progress).toBeUndefined();
     expect(migrated.items[3].progress).toEqual({ start: 0, end: 100, current: 100 });
     expect(migrated.theme).toBe("system");
+    expect(migrated.palette).toBe("terracotta");
     expect(migrated.language).toBe("en");
   });
 
@@ -139,6 +142,7 @@ describe("storage", () => {
       lists: [list],
       items: [validItem],
       theme: "light",
+      palette: "terracotta",
       language: "zh",
     });
   });
@@ -152,6 +156,7 @@ describe("storage", () => {
       lists: [list],
       items: [validItem],
       theme: "light",
+      palette: "terracotta",
       language: "en",
     });
   });
@@ -208,6 +213,7 @@ describe("storage", () => {
       lists: [list],
       items: [itemWithProgress],
       theme: "system",
+      palette: "terracotta",
       language: "zh",
     });
     expect(parseImportedState({ version: 4, lists: [], items: [], theme: "dark", language: "en" })).toEqual({
@@ -215,6 +221,7 @@ describe("storage", () => {
       lists: [],
       items: [],
       theme: "dark",
+      palette: "terracotta",
       language: "en",
     });
     expect(parseImportedState({ version: 4, lists: "nope", items: [], language: "en" })).toBeNull();
@@ -257,6 +264,7 @@ describe("storage", () => {
       lists: [list],
       items: [validItem],
       theme: "light",
+      palette: "terracotta",
       language: "zh",
     });
     expect(parseImportedState({ ...v3, items: [validItem, { id: "broken" }] }, "en")).toBeNull();
@@ -270,6 +278,7 @@ describe("storage", () => {
       lists: [list],
       items: [validItem],
       theme: "dark",
+      palette: "terracotta",
       language: "zh",
     });
     expect(parseImportedState(v2, "en")?.language).toBe("en");

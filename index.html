@@ -5,6 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="BucketList — capture, organize, and complete your life goals." />
     <title>BucketList</title>
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem("bucketlist:state");
+          var state = raw ? JSON.parse(raw) : null;
+          var root = document.documentElement;
+          var theme = state && ["light", "dark", "system"].indexOf(state.theme) !== -1 ? state.theme : "system";
+          var dark = theme === "system" ? window.matchMedia("(prefers-color-scheme: dark)").matches : theme === "dark";
+          root.classList.toggle("dark", dark);
+          if (state && ["terracotta", "indigo", "plum", "pine"].indexOf(state.palette) !== -1) {
+            root.dataset.palette = state.palette;
+          }
+        } catch (error) {
+          // Storage can be unavailable or hold malformed JSON; the app will recover.
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

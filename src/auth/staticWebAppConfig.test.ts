@@ -47,9 +47,11 @@ describe("Azure Static Web Apps auth config", () => {
   it("ships login and unauthorized pages that use Microsoft sign-in and can sign out", () => {
     expect(loginHtml).toContain("/.auth/login/aad");
     expect(loginHtml).toContain("/auth/auth.css");
+    expect(loginHtml).toContain("/auth/theme.js");
     expect(loginHtml).toContain('id="already-signed-in"');
     expect(unauthorizedHtml).toContain("/.auth/logout");
     expect(unauthorizedHtml).toContain("owner");
     expect(unauthorizedHtml).toContain("/auth/auth.css");
+    expect(unauthorizedHtml).toContain("/auth/theme.js");
   });
 });

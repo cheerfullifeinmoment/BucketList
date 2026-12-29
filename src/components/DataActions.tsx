@@ -20,7 +20,7 @@ const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 const buttonClass = "icon-button";
 
 export function DataActions({ onAnnounce, onImported }: DataActionsProps) {
-  const { lists, items, theme, language, dispatch } = useBucketList();
+  const { lists, items, theme, palette, language, dispatch } = useBucketList();
   const { t, formatCount } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [pendingImport, setPendingImport] = useState<PersistedState | null>(null);
@@ -28,7 +28,7 @@ export function DataActions({ onAnnounce, onImported }: DataActionsProps) {
 
   const handleExport = () => {
     try {
-      const state: PersistedState = { version: 4, lists, items, theme, language };
+      const state: PersistedState = { version: 4, lists, items, theme, palette, language };
       const blob = new Blob([serializeBackup(state)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");

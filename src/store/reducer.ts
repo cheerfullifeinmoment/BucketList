@@ -1,5 +1,6 @@
 import type {
   BucketItem,
+  ColorTheme,
   GoalList,
   ItemDraft,
   ItemPatch,
@@ -23,6 +24,7 @@ export type BucketListAction =
   | { type: "IMPORT_STATE"; payload: PersistedState }
   | { type: "RESET" }
   | { type: "SET_THEME"; payload: { theme: Theme } }
+  | { type: "SET_PALETTE"; payload: { palette: ColorTheme } }
   | { type: "SET_LANGUAGE"; payload: { language: Language } };
 
 function nowIso(): string {
@@ -169,6 +171,9 @@ export function reducer(state: PersistedState, action: BucketListAction): Persis
 
     case "SET_THEME":
       return { ...state, theme: action.payload.theme };
+
+    case "SET_PALETTE":
+      return { ...state, palette: action.payload.palette };
 
     case "SET_LANGUAGE":
       return { ...state, language: action.payload.language };

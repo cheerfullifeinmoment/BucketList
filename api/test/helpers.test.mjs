@@ -12,6 +12,7 @@ const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64");
 const validState = {
   version: 4,
   theme: "light",
+  palette: "terracotta",
   language: "en",
   lists: [
     {
@@ -94,10 +95,16 @@ describe("validateState", () => {
     expect(validateState(validState)).toBe(true);
   });
 
+  it("accepts legacy v4 states without a palette", () => {
+    const { palette: _palette, ...legacyState } = validState;
+    expect(validateState(legacyState)).toBe(true);
+  });
+
   it("rejects wrong versions, malformed lists/items and orphan items", () => {
     expect(validateState({ ...validState, version: 3 })).toBe(false);
     expect(validateState({ ...validState, lists: "nope" })).toBe(false);
     expect(validateState({ ...validState, theme: "neon" })).toBe(false);
+    expect(validateState({ ...validState, palette: "neon" })).toBe(false);
     expect(validateState({ ...validState, language: "fr" })).toBe(false);
     expect(validateState({ ...validState, lists: [{ id: "broken" }] })).toBe(false);
     expect(
