@@ -9,7 +9,6 @@ import { Header } from "./components/Header";
 import { ItemList } from "./components/ItemList";
 import { ListDialog } from "./components/ListDialog";
 import { ListsOverview } from "./components/ListsOverview";
-import { StorageStatus } from "./components/StorageStatus";
 import { Toolbar } from "./components/Toolbar";
 import { getCover } from "./constants/covers";
 import { useBucketList } from "./hooks/useBucketList";
@@ -270,9 +269,6 @@ function BucketListView() {
         ) : (
           <>
             <Header onAnnounce={setAnnouncement} onImported={handleImported} />
-            <div className="mt-4">
-              <StorageStatus />
-            </div>
             <ListsOverview
               lists={lists}
               items={items}

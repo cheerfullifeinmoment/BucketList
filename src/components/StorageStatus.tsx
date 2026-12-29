@@ -12,7 +12,7 @@ export function StorageStatus() {
     return (
       <div
         role="alert"
-        className="flex items-start gap-2 rounded-2xl border border-amber-300/80 bg-amber-50/90 px-4 py-3 text-sm text-amber-900 shadow-sm backdrop-blur dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200"
+        className="fixed bottom-4 right-4 z-50 flex w-[calc(100%-2rem)] max-w-sm items-start gap-2 rounded-2xl border border-amber-300/80 bg-amber-50/95 px-4 py-3 text-sm text-amber-900 shadow-modal backdrop-blur dark:border-amber-700/60 dark:bg-amber-950/95 dark:text-amber-200"
       >
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <p>{t("storage.saveError")}</p>
@@ -25,10 +25,12 @@ export function StorageStatus() {
   // is not a save failure, so stay quiet unless the browser actually granted it.
   if (status !== "persisted") return null;
 
+  const label = t("storage.protected");
+
   return (
-    <div className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-paper-line bg-paper-card/80 px-4 py-2 text-xs text-ink-soft">
-      <ShieldCheck className="h-4 w-4 shrink-0 text-moss" aria-hidden="true" />
-      <span>{t("storage.protected")}</span>
-    </div>
+    <span className="icon-button" role="status" aria-live="polite" aria-label={label} title={label}>
+      <ShieldCheck className="h-[18px] w-[18px] text-moss" aria-hidden="true" />
+      <span className="sr-only">{label}</span>
+    </span>
   );
 }
