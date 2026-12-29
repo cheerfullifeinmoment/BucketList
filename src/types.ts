@@ -15,6 +15,13 @@ export interface GoalList {
   updatedAt: string;
 }
 
+/** Optional numeric range progress, e.g. reading pages 0 → 100, currently at 23. */
+export interface ItemProgress {
+  start: number;
+  end: number;
+  current?: number;
+}
+
 export interface BucketItem {
   id: string;
   listId: string;
@@ -24,6 +31,7 @@ export interface BucketItem {
   completed: boolean;
   completedAt?: string;
   targetDate?: string;
+  progress?: ItemProgress;
   createdAt: string;
   updatedAt: string;
 }
@@ -34,6 +42,7 @@ export interface ItemDraft {
   description?: string;
   priority: Priority;
   targetDate?: string;
+  progress?: ItemProgress;
 }
 
 export interface ItemPatch {
@@ -42,6 +51,8 @@ export interface ItemPatch {
   description?: string;
   priority?: Priority;
   targetDate?: string;
+  /** `null` clears the numeric progress range. */
+  progress?: ItemProgress | null;
 }
 
 export interface ListDraft {
@@ -67,7 +78,7 @@ export interface FilterState {
 }
 
 export interface PersistedState {
-  version: 3;
+  version: 4;
   lists: GoalList[];
   items: BucketItem[];
   theme: Theme;

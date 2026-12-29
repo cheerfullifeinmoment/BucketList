@@ -113,4 +113,77 @@ describe("AddItemDialog", () => {
     fireEvent.mouseDown(overlay as HTMLElement);
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+
+  it("submits an optional numeric progress range", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<AddItemDialog open mode="add" lists={lists} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    await user.type(screen.getByLabelText(/^title/i), "Read Dune");
+    await user.type(screen.getByLabelText("Start"), "0");
+    await user.type(screen.getByLabelText("End"), "100");
+    await user.type(screen.getByLabelText("Current"), "23");
+    await user.click(screen.getByRole("button", { name: /add item/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      listId: "list-1",
+      title: "Read Dune",
+      description: undefined,
+      priority: "medium",
+      targetDate: undefined,
+      progress: { start: 0, end: 100, current: 23 },
+    });
+  });
+
+  it("validates the numeric progress range", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<AddItemDialog open mode="add" lists={lists} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    await user.type(screen.getByLabelText(/^title/i), "Read Dune");
+    await user.type(screen.getByLabelText("Start"), "0");
+    await user.click(screen.getByRole("button", { name: /add item/i }));
+    expect(screen.getByText("Enter both a start and an end value.")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("End"), "100");
+    await user.type(screen.getByLabelText("Current"), "120");
+    await user.click(screen.getByRole("button", { name: /add item/i }));
+    expect(screen.getByText("Current value must be between the start and end values.")).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText("Start"));
+    await user.type(screen.getByLabelText("Start"), "200");
+    await user.clear(screen.getByLabelText("Current"));
+    await user.click(screen.getByRole("button", { name: /add item/i }));
+    expect(screen.getByText("End value must be greater than the start value.")).toBeInTheDocument();
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("prefills a progress range in edit mode and omits it when the fields are cleared", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const item: BucketItem = {
+      id: "item-1",
+      listId: "list-1",
+      title: "Read Dune",
+      priority: "medium",
+      completed: false,
+      progress: { start: 0, end: 100, current: 23 },
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    };
+    render(<AddItemDialog open mode="edit" initialValue={item} lists={lists} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    expect(screen.getByLabelText("Start")).toHaveValue(0);
+    expect(screen.getByLabelText("End")).toHaveValue(100);
+    expect(screen.getByLabelText("Current")).toHaveValue(23);
+
+    await user.clear(screen.getByLabelText("Start"));
+    await user.clear(screen.getByLabelText("End"));
+    await user.clear(screen.getByLabelText("Current"));
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    expect(onSubmit).toHaveBeenCalledOnce();
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("progress");
+  });
 });

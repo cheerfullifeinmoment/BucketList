@@ -118,7 +118,10 @@ function BucketListView() {
 
   const submitItem = (values: ItemDraft) => {
     if (editingItem) {
-      dispatch({ type: "UPDATE_ITEM", payload: { id: editingItem.id, patch: values } });
+      dispatch({
+        type: "UPDATE_ITEM",
+        payload: { id: editingItem.id, patch: { ...values, progress: values.progress ?? null } },
+      });
       if (editingItem.listId !== values.listId) {
         const target = lists.find((list) => list.id === values.listId);
         setAnnouncement(

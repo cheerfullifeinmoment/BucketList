@@ -2,7 +2,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PRIORITIES, PRIORITY_LABEL_KEYS } from "../constants/priorities";
 import { useI18n } from "../i18n/useI18n";
-import type { BucketItem, ItemDraft, Priority } from "../types";
+import type { BucketItem, ItemDraft, ItemProgress, Priority } from "../types";
 
 interface ListOption {
   id: string;
@@ -23,6 +23,7 @@ interface FormErrors {
   title?: string;
   description?: string;
   listId?: string;
+  progress?: string;
 }
 
 function inputClass(hasError: boolean): string {
@@ -32,6 +33,13 @@ function inputClass(hasError: boolean): string {
       ? "border-red-400 focus:border-red-500 focus:ring-red-500/30 dark:border-red-500"
       : "border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/30 dark:border-slate-700",
   ].join(" ");
+}
+
+function parseOptionalNumber(value: string): number | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : Number.NaN;
 }
 
 export function AddItemDialog({
@@ -49,6 +57,9 @@ export function AddItemDialog({
   const [listId, setListId] = useState("");
   const [priority, setPriority] = useState<Priority>("medium");
   const [targetDate, setTargetDate] = useState("");
+  const [startValue, setStartValue] = useState("");
+  const [endValue, setEndValue] = useState("");
+  const [currentValue, setCurrentValue] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
 
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -66,6 +77,10 @@ export function AddItemDialog({
     setListId(initialValue?.listId ?? defaultListId ?? lists[0]?.id ?? "");
     setPriority(initialValue?.priority ?? "medium");
     setTargetDate(initialValue?.targetDate ?? "");
+    const progress = initialValue?.progress;
+    setStartValue(progress ? String(progress.start) : "");
+    setEndValue(progress ? String(progress.end) : "");
+    setCurrentValue(progress?.current !== undefined ? String(progress.current) : "");
     setErrors({});
   }, [open, initialValue, defaultListId, lists]);
 
@@ -121,8 +136,30 @@ export function AddItemDialog({
     if (trimmedDescription.length > 280) nextErrors.description = t("itemDialog.descriptionTooLong");
     if (!lists.some((list) => list.id === listId)) nextErrors.listId = t("itemDialog.listRequired");
 
+    let progress: ItemProgress | undefined;
+    const startNum = parseOptionalNumber(startValue);
+    const endNum = parseOptionalNumber(endValue);
+    const currentNum = parseOptionalNumber(currentValue);
+    if (startNum !== undefined || endNum !== undefined || currentNum !== undefined) {
+      if (startNum === undefined || endNum === undefined) {
+        nextErrors.progress = t("itemDialog.progressRangeRequired");
+      } else if (
+        !Number.isFinite(startNum) ||
+        !Number.isFinite(endNum) ||
+        (currentNum !== undefined && !Number.isFinite(currentNum))
+      ) {
+        nextErrors.progress = t("itemDialog.progressInvalidNumber");
+      } else if (endNum <= startNum) {
+        nextErrors.progress = t("itemDialog.progressEndAfterStart");
+      } else if (currentNum !== undefined && (currentNum < startNum || currentNum > endNum)) {
+        nextErrors.progress = t("itemDialog.progressCurrentInRange");
+      } else {
+        progress = { start: startNum, end: endNum, ...(currentNum !== undefined ? { current: currentNum } : {}) };
+      }
+    }
+
     setErrors(nextErrors);
-    if (nextErrors.title || nextErrors.description || nextErrors.listId) return;
+    if (nextErrors.title || nextErrors.description || nextErrors.listId || nextErrors.progress) return;
 
     onSubmit({
       listId,
@@ -130,6 +167,7 @@ export function AddItemDialog({
       description: trimmedDescription || undefined,
       priority,
       targetDate: targetDate || undefined,
+      ...(progress ? { progress } : {}),
     });
   };
 
@@ -214,6 +252,88 @@ export function AddItemDialog({
             )}
             <p className="mt-1 text-right text-xs text-slate-400">{description.length}/280</p>
           </div>
+
+          <fieldset
+            aria-describedby="item-progress-help"
+            className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-800/40"
+          >
+            <legend className="px-1 text-sm font-medium text-slate-700 dark:text-slate-200">
+              {t("itemDialog.progressLabel")}
+            </legend>
+            <p id="item-progress-help" className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              {t("itemDialog.progressHelp")}
+            </p>
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              <div>
+                <label
+                  htmlFor="item-progress-start"
+                  className="block text-xs font-medium text-slate-600 dark:text-slate-300"
+                >
+                  {t("itemDialog.progressStart")}
+                </label>
+                <input
+                  id="item-progress-start"
+                  name="progressStart"
+                  type="number"
+                  step="any"
+                  inputMode="decimal"
+                  value={startValue}
+                  onChange={(event) => setStartValue(event.target.value)}
+                  placeholder="0"
+                  aria-invalid={Boolean(errors.progress)}
+                  aria-describedby={errors.progress ? "item-progress-error" : undefined}
+                  className={inputClass(Boolean(errors.progress))}
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="item-progress-end"
+                  className="block text-xs font-medium text-slate-600 dark:text-slate-300"
+                >
+                  {t("itemDialog.progressEnd")}
+                </label>
+                <input
+                  id="item-progress-end"
+                  name="progressEnd"
+                  type="number"
+                  step="any"
+                  inputMode="decimal"
+                  value={endValue}
+                  onChange={(event) => setEndValue(event.target.value)}
+                  placeholder="100"
+                  aria-invalid={Boolean(errors.progress)}
+                  aria-describedby={errors.progress ? "item-progress-error" : undefined}
+                  className={inputClass(Boolean(errors.progress))}
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="item-progress-current"
+                  className="block text-xs font-medium text-slate-600 dark:text-slate-300"
+                >
+                  {t("itemDialog.progressCurrent")}
+                </label>
+                <input
+                  id="item-progress-current"
+                  name="progressCurrent"
+                  type="number"
+                  step="any"
+                  inputMode="decimal"
+                  value={currentValue}
+                  onChange={(event) => setCurrentValue(event.target.value)}
+                  placeholder="23"
+                  aria-invalid={Boolean(errors.progress)}
+                  aria-describedby={errors.progress ? "item-progress-error" : undefined}
+                  className={inputClass(Boolean(errors.progress))}
+                />
+              </div>
+            </div>
+            {errors.progress && (
+              <p id="item-progress-error" className="mt-1 text-sm text-red-600 dark:text-red-400">
+                {errors.progress}
+              </p>
+            )}
+          </fieldset>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>

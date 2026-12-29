@@ -90,3 +90,36 @@ describe("App language switching", () => {
     expect(screen.getByText("BucketList", { selector: "span" })).toBeInTheDocument();
   });
 });
+
+describe("App numeric progress", () => {
+  it("tracks partial item progress on the item, list and overview", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: /create your first list/i }));
+    let dialog = screen.getByRole("dialog");
+    await user.type(within(dialog).getByLabelText(/list name/i), "Reading");
+    await user.click(within(dialog).getByRole("button", { name: /create list/i }));
+
+    await user.click(await screen.findByRole("button", { name: /open list "Reading"/i }));
+    await user.click(screen.getByRole("button", { name: /add your first item/i }));
+    dialog = screen.getByRole("dialog");
+    await user.type(within(dialog).getByLabelText(/^title/i), "Dune");
+    await user.type(within(dialog).getByLabelText("Start"), "0");
+    await user.type(within(dialog).getByLabelText("End"), "100");
+    await user.type(within(dialog).getByLabelText("Current"), "23");
+    await user.click(within(dialog).getByRole("button", { name: /^add item$/i }));
+
+    const itemBar = await screen.findByRole("progressbar", { name: /"Dune" progress: 23%/i });
+    expect(itemBar).toHaveAttribute("aria-valuenow", "23");
+    expect(screen.getByText("23 / 100")).toBeInTheDocument();
+    expect(screen.getByText("0 of 1 item done")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "23% complete" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /all lists/i }));
+    const listBar = await screen.findByRole("progressbar", { name: /"Reading" progress/i });
+    expect(listBar).toHaveAttribute("aria-valuenow", "23");
+    expect(screen.getByText("0 of 1 done")).toBeInTheDocument();
+    expect(screen.getByText("0 of 1 item done · 1 list")).toBeInTheDocument();
+  });
+});

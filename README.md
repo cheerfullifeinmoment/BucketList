@@ -13,11 +13,12 @@ A local-first bucket list app built with React, Vite, TypeScript, and Tailwind C
 - **English / 简体中文 interface** with a one-click language toggle in the hero — auto-detects Chinese browser locales on first visit, remembers your choice, and includes it in backups
 - **User-defined lists** with a name, optional description, and one of six built-in illustrated covers (for example “豆瓣电影 250”, “Places to visit”, “Books to read”)
 - **Items live inside lists**: add, edit, move between lists, complete, and delete them with priority, target date, and notes
-- **Progress is derived from the items themselves**: every list card on the overview shows its item count, completed count and percentage; the hero shows overall progress across all lists
+- **Optional numeric progress ranges**: give an item a start value, end value and current value (e.g. read page 23 of a 100-page book → 23% progress); optional and fully bilingual
+- **Progress is derived from the items themselves**: every list card on the overview shows its item count, completed count and percentage; ranged items contribute partial progress; the hero shows overall progress across all lists
 - Search, status filter, and sort inside each list
 - Light / dark / system theme with a full-width illustrated hero, glass panels, serif display headings, and soft gradient background blobs
 - Data persisted to `localStorage` (no backend required), with a best-effort persistent-storage request and a save-failure warning
-- Export/import JSON backups from the header (schema v3; legacy v1/v2 backups are upgraded on import)
+- Export/import JSON backups from the header (schema v4; legacy v1/v2/v3 backups are upgraded on import)
 - Flushes pending writes when the tab is hidden or closed
 - Accessible dialogs, keyboard support, reduced-motion support, and a responsive mobile-first layout
 
@@ -25,16 +26,25 @@ A local-first bucket list app built with React, Vite, TypeScript, and Tailwind C
 
 Lists replace the old fixed categories. A list is just a named collection with a cover; items reference their list by `listId`.
 
-- **Overview**: hero with overall progress, then a grid of list cards. Each card derives its progress from the items that live inside that list — there are no separately stored counters to drift out of sync. If a list has 5 items and 2 are completed, it shows **2 of 5 done · 40%**.
+- **Overview**: hero with overall progress, then a grid of list cards. Each card derives its progress from the items that live inside that list — there are no separately stored counters to drift out of sync. If a list has 5 items and 2 are completed, it shows **2 of 5 done · 40%**; an item at 23% contributes 0.23 to the average.
 - **List detail**: open a card to see its own cover banner with the same derived progress, then search, filter, sort, add, complete, edit, move, or delete its items. Use **All lists** to return to the overview.
 - Deleting a list also deletes the items inside it (after confirmation); deleting or editing an item updates every progress display automatically.
+
+### Optional numeric progress
+
+In the add/edit item dialog, fill the optional **Start / End / Current** fields (起始值 / 终止值 / 当前值), e.g. a 100-page book: start `0`, end `100`, current `23`. The item card then shows **23 / 100 · 23%** with its own progress bar.
+
+- An item's progress fraction is `clamp((current − start) / (end − start), 0, 1)`; items without a range contribute `1` if completed and `0` otherwise.
+- A list's (and the overall) percentage is the rounded average of all its item fractions. Completed counts remain counts of ticked items.
+- Completion follows the range: setting current to the end value marks the item completed automatically; lowering it clears completed. Ticking the checkbox jumps current to the end, unticking resets it to the start.
+- Clear all three fields to remove the range while keeping the item; `current` defaults to `start` when left empty. Non-zero starts work too (e.g. 50 → 150, current 75 = 25%).
 
 ## Languages
 
 - On first visit the language is detected from the browser (`zh`, `zh-CN`, `zh-TW`… → 简体中文, otherwise English).
 - The hero’s globe button shows the current language (`EN` / `中文`) and switches instantly. Every label, dialog, validation message, placeholder, date format and screen-reader announcement follows, and `<html lang>` becomes `en` or `zh-CN`.
 - The brand name is localized too: **BucketList** in English and **愿望清单** in Chinese, including the browser tab title and the brand labels in the hero and list-detail header.
-- The choice is stored in persisted state (`language: "en" | "zh"`), restored on reload, and carried by v3 backups. Importing a v1/v2 backup keeps the current UI language.
+- The choice is stored in persisted state (`language: "en" | "zh"`), restored on reload, and carried by v4 backups. Importing a v1/v2 backup keeps the current UI language.
 - All copy lives in the typed dictionary in [`src/i18n/translations.ts`](./src/i18n/translations.ts); adding a language means adding a dictionary and a `Language` union member.
 
 | 中文总览                                        | 中文列表详情                                           |
@@ -43,12 +53,13 @@ Lists replace the old fixed categories. A list is just a named collection with a
 
 ## Data safety (no backend, no database)
 
-- All data lives in this browser under the `bucketlist:state` localStorage key (schema version 3). Nothing is uploaded anywhere.
+- All data lives in this browser under the `bucketlist:state` localStorage key (schema version 4). Nothing is uploaded anywhere.
 - **Migration from earlier versions**:
-  - A stored **v2** state (no language field) upgrades in place to v3; its language is detected from the browser.
+  - A stored **v3** state/backup (no progress fields) upgrades in place to v4.
+  - A stored **v2** state (no language field) upgrades in place to v4; its language is detected from the browser.
   - State stored under the old `bucketlist:v1` key is read automatically when no newer state exists. Each old category that actually contains items becomes a list of the same name (`Travel`, `Career`, `Adventure`, `Skills`, `Personal`) with a matching cover, and the old key is left untouched as a fallback.
 - On load the app quietly asks the browser to mark its storage as persistent (`navigator.storage.persist()`). When granted, a small confirmation appears under the hero and the browser won't evict the list automatically under storage pressure. Chrome decides silently from site engagement (bookmarks, installing as an app, repeat visits) and often declines on a fresh or local origin — that is **not** a save error, so the app simply keeps saving to `localStorage` and shows no warning. Firefox may prompt; private windows and some browsers don't support the API. Exporting a JSON backup remains the reliable safeguard because clearing site data always removes local data.
-- The download button exports `{ version: 3, lists, items, theme, language }` as a dated JSON file. The upload button imports a backup: v3 files are validated strictly (including a valid language; any malformed entry, duplicate id, orphan item or unknown cover rejects the whole file), v1/v2 backups are upgraded to v3 (keeping the current UI language when they have none), and the current data is replaced only after you confirm.
+- The download button exports `{ version: 4, lists, items, theme, language }` as a dated JSON file (items may include `progress: { start, end, current? }`). The upload button imports a backup: v4 files are validated strictly (valid language, valid progress ranges, and any malformed entry, duplicate id, orphan item or unknown cover rejects the whole file), v1/v2/v3 backups are upgraded to v4 (v3 keeps its stored language; v1/v2 keep the current UI language when they have none), and the current data is replaced only after you confirm.
 - If saving fails (quota exceeded, storage blocked, private mode), a warning tells you to export a backup before closing the tab.
 - Persistent storage is not a backup: clearing site data, using another browser/device, or uninstalling the browser still removes it. Export a JSON backup regularly and keep it somewhere safe.
 
@@ -82,9 +93,9 @@ src/
   constants/     covers.ts (cover options), priorities.ts (priority labels / badges / rank)
   hooks/         useBucketList, useTheme, usePersistentStorage
   i18n/          translations.ts (typed en/zh dictionaries), useI18n.ts, detectLanguage.ts
-  store/         reducer (lists + items + language), selectors (derived stats), storage (v3 + v2/v1 migration), persistence, context/provider
+  store/         reducer (lists + items + language + progress sync), selectors (weighted derived stats), storage (v4 + v3/v2/v1 migration), persistence, context/provider
   test/          Test setup
-  utils/         ID and locale-aware date helpers
+  utils/         ID and locale-aware date helpers, progress.ts (range validation + fractions)
   App.tsx        Overview / list detail composition, dialogs and announcements
   main.tsx       Entry point
 ```

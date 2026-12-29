@@ -1,6 +1,6 @@
 # BucketList — Design Document
 
-> Status: **Implemented — Revision 3** (English / 中文 interface, persisted language preference, v3 schema).
+> Status: **Implemented — Revision 4** (optional numeric progress ranges, v4 schema).
 > Scope: A single-page web app for collecting the things you want to see and do inside user-defined lists, tracking progress, and celebrating completions. Client-side only — no account, backend, or database.
 
 ---
@@ -15,14 +15,14 @@
 
 - Fast capture: add an item in under 5 seconds.
 - Flexible organization: **user-defined lists replace the old fixed categories**.
-- Clarity at a glance: overview cards show each list's item count and completion percentage derived from its items; the hero shows overall progress.
+- Clarity at a glance: overview cards show each list's item count and completion percentage derived from its items (including partial progress from numeric ranges); the hero shows overall progress.
 - Motivation: reward completion with satisfying visual feedback.
 - Works offline: all artwork is bundled, state persists locally.
 - Bilingual interface: English and 简体中文, switchable at any time; the language preference persists with state.
 - Visually rich but calm: illustrated hero, cover art for lists, soft glass surfaces, warm light palette and deep dark palette.
 - Accessible and responsive (mobile-first → desktop grid).
 
-### Non-Goals (v1–v3)
+### Non-Goals (v1–v4)
 
 - Multi-user collaboration, social sharing, or accounts.
 - Server-side sync / cloud database.
@@ -43,13 +43,13 @@
 | Artwork              | Hand-authored local SVG files in `src/assets/` (offline-safe)                                  |
 | Internationalization | Small typed dictionary in `src/i18n/` (no runtime dependency); `Intl.DateTimeFormat` for dates |
 | State management     | `useReducer` + Context                                                                         |
-| Persistence          | `localStorage`, schema version 3, v1/v2 migration, JSON backups                                |
+| Persistence          | `localStorage`, schema version 4, v1–v3 migration, JSON backups                                |
 | Testing              | Vitest + React Testing Library                                                                 |
 | Linting/formatting   | ESLint + Prettier                                                                              |
 
 ---
 
-## 3. Data Model (v3)
+## 3. Data Model (v4)
 
 ```ts
 // src/types.ts
@@ -68,6 +68,12 @@ export interface GoalList {
   updatedAt: string; // ISO date
 }
 
+export interface ItemProgress {
+  start: number; // inclusive start value, e.g. 0
+  end: number; // exclusive target value, must be > start, e.g. 100
+  current?: number; // latest value, e.g. 23; defaults to start when omitted
+}
+
 export interface BucketItem {
   id: string;
   listId: string; // owning list (replaces the old `category` field)
@@ -77,6 +83,7 @@ export interface BucketItem {
   completed: boolean;
   completedAt?: string; // ISO timestamp, set when completed
   targetDate?: string; // ISO date, optional "when by?"
+  progress?: ItemProgress; // optional numeric range progress
   createdAt: string;
   updatedAt: string;
 }
@@ -87,6 +94,7 @@ export interface ItemDraft {
   description?: string;
   priority: Priority;
   targetDate?: string;
+  progress?: ItemProgress;
 }
 export interface ItemPatch {
   listId?: string;
@@ -94,6 +102,7 @@ export interface ItemPatch {
   description?: string;
   priority?: Priority;
   targetDate?: string;
+  progress?: ItemProgress | null; // null clears the range
 }
 export interface ListDraft {
   title: string;
@@ -116,13 +125,20 @@ export interface FilterState {
 }
 
 export interface PersistedState {
-  version: 3;
+  version: 4;
   lists: GoalList[];
   items: BucketItem[];
   theme: Theme;
   language: Language; // "en" | "zh"
 }
 ```
+
+### Optional numeric progress (`ItemProgress`)
+
+- An item may carry an optional `progress: { start, end, current? }` range, e.g. reading a 100-page book: `{ start: 0, end: 100, current: 23 }`. Both `start` and `end` are required for a range, `end > start`, and `current` (when present) must lie within `[start, end]`; when omitted, `current` defaults to `start`.
+- **Item progress fraction** = `completed ? 1 : clamp((current − start) / (end − start), 0, 1)`. The book above is 23% complete. Items without a range contribute `1` when completed and `0` otherwise.
+- **Completion is derived from the range**: creating or editing an item to `current ≥ end` sets `completed = true` and stamps `completedAt`; editing `current` below `end` clears both. Ticking the checkbox on a ranged item sets `current = end`; unticking resets `current = start`.
+- **List and overall percent** = `round(100 × average(item progress fractions))`. `completed` / `active` counts remain counts of boolean-completed items. Example: one completed item plus one item at 23% → 62% progress with `1 completed` of `2 items`.
 
 ### Built-in covers
 
@@ -143,9 +159,10 @@ export interface PersistedState {
 
 - **v1 → v2**: v1 items carried a fixed `category`. On load, each category that actually has items becomes a list with the same title and a mapped cover (`travel → lagoon`, `career → cosmos`, `adventure → forest`, `skills → sunrise`, `personal → blossom`). Items get `listId: "legacy-<category>"` and lose `category`. Categories with no items produce no lists.
 - **v2 → v3**: v3 adds `language: "en" | "zh"` to the persisted state. A stored v2 state (no language field) is validated as before and upgraded to v3; its language defaults to the browser language (`navigator.languages[0]` starting with `zh` → `zh`, otherwise `en`).
-- **Storage key**: v3 state is saved under `bucketlist:state` (the same key v2 used, so existing data upgrades in place). If that key is missing, the app reads the legacy `bucketlist:v1` key, migrates it in memory, and leaves the old key untouched while the next save writes v3.
-- **Backups**: exported backups are `{ version: 3, lists, items, theme, language }`. Import accepts v3 strictly (including a valid language; any malformed list/item, unknown cover, duplicate id or orphan item rejects the whole file). Valid v2 and v1 backups are upgraded to v3; since they have no language, the **current UI language** is kept as the fallback instead of being reset.
-- **Lenient local load**: malformed entries in stored v3/v2 state are dropped individually instead of wiping everything; unknown covers fall back to `aurora`, unknown themes to `system`, unknown/missing languages to the browser-detected language.
+- **v3 → v4**: v4 adds the optional `progress` range to items. Existing v3 state and v3 backups have no progress fields and remain valid; they upgrade in place to v4. The schema bump ensures older apps reject newer backups instead of silently dropping progress data when re-saving.
+- **Storage key**: v4 state is saved under `bucketlist:state` (the same key v2/v3 used, so existing data upgrades in place). If that key is missing, the app reads the legacy `bucketlist:v1` key, migrates it in memory, and leaves the old key untouched while the next save writes v4.
+- **Backups**: exported backups are `{ version: 4, lists, items, theme, language }`. Import accepts v4 strictly: a valid language, valid item progress ranges (`start`/`end` finite numbers with `end > start`, optional `current` inside the range), and no malformed list/item, unknown cover, duplicate id or orphan item. Valid v3/v2/v1 backups are upgraded to v4; v3 keeps its stored language, while v2/v1 (which have no language) keep the **current UI language** as fallback.
+- **Lenient local load**: malformed entries in stored v4/v3/v2 state are dropped individually instead of wiping everything; an invalid `progress` range is discarded while its item is kept. Unknown covers fall back to `aurora`, unknown themes to `system`, unknown/missing languages to the browser-detected language.
 
 ---
 
@@ -188,7 +205,7 @@ BucketList/
 └─ src/
    ├─ main.tsx
    ├─ App.tsx                  # overview ↔ list detail, dialogs, announcements
-   ├─ types.ts                 # GoalList, BucketItem, drafts, PersistedState v3, Language
+   ├─ types.ts                 # GoalList, BucketItem, ItemProgress, drafts, PersistedState v4, Language
    ├─ i18n/
    │  ├─ translations.ts       # typed en/zh dictionaries, translate()
    │  ├─ useI18n.ts            # language, t(), formatCount(), setLanguage
@@ -202,9 +219,9 @@ BucketList/
    ├─ store/
    │  ├─ BucketListContext.tsx # provider, debounced save, pagehide flush, storageError
    │  ├─ context.ts
-   │  ├─ reducer.ts            # item + list + language actions
-   │  ├─ selectors.ts          # visible items, stats, per-list summaries
-   │  ├─ storage.ts            # v3 validation, v2/v1 migration, load/save/backup
+   │  ├─ reducer.ts            # item + list + language actions, progress/completion sync
+   │  ├─ selectors.ts          # visible items, weighted stats, per-list summaries
+   │  ├─ storage.ts            # v4 validation, v3/v2/v1 migration, load/save/backup
    │  └─ persistence.ts        # navigator.storage.persist()/persisted() wrapper
    ├─ hooks/
    │  ├─ useBucketList.ts
@@ -220,9 +237,9 @@ BucketList/
    │  ├─ Toolbar.tsx           # search + status + sort + Add item
    │  ├─ SearchInput.tsx
    │  ├─ StatusSortControls.tsx
-   │  ├─ AddItemDialog.tsx     # create/edit/move item; list select (no category)
+   │  ├─ AddItemDialog.tsx     # create/edit/move item; list select; optional progress range
    │  ├─ ItemList.tsx
-   │  ├─ ItemCard.tsx
+   │  ├─ ItemCard.tsx          # item details + optional proportional progress bar
    │  ├─ EmptyState.tsx        # empty list / no search matches
    │  ├─ ConfirmDialog.tsx
    │  ├─ DataActions.tsx       # JSON export / import
@@ -231,6 +248,7 @@ BucketList/
    │  └─ ThemeToggle.tsx
    ├─ utils/
    │  ├─ dates.ts              # locale-aware date formatting
+   │  ├─ progress.ts           # range validation, item fraction/percent helpers
    │  └─ ids.ts
    └─ styles/index.css
 ```
@@ -243,60 +261,60 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 
 ### Actions
 
-| Action            | Payload          | Effect                                                                                       |
-| ----------------- | ---------------- | -------------------------------------------------------------------------------------------- |
-| `ADD_LIST`        | `ListDraft`      | Creates a list (trimmed title/description, cover, timestamps), prepends to `lists`           |
-| `UPDATE_LIST`     | `{ id, patch }`  | Edits title/description/cover, refreshes `updatedAt`                                         |
-| `DELETE_LIST`     | `{ id }`         | Removes the list **and all items whose `listId` matches**                                    |
-| `ADD_ITEM`        | `ItemDraft`      | Creates an item in an existing list, prepends to `items`; ignored if the list is missing     |
-| `UPDATE_ITEM`     | `{ id, patch }`  | Edits fields (including moving to another existing list via `listId`), refreshes `updatedAt` |
-| `DELETE_ITEM`     | `{ id }`         | Removes the item                                                                             |
-| `TOGGLE_COMPLETE` | `{ id }`         | Flips `completed`, sets/clears `completedAt`                                                 |
-| `IMPORT_STATE`    | `PersistedState` | Replaces all lists, items, theme and language (used by import after confirmation)            |
-| `RESET`           | —                | Clears all lists and items, keeps theme and language                                         |
-| `SET_THEME`       | `{ theme }`      | Updates theme preference                                                                     |
-| `SET_LANGUAGE`    | `{ language }`   | Updates the UI language preference (`"en"` / `"zh"`); persisted like theme                   |
+| Action            | Payload          | Effect                                                                                                                                                         |
+| ----------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ADD_LIST`        | `ListDraft`      | Creates a list (trimmed title/description, cover, timestamps), prepends to `lists`                                                                             |
+| `UPDATE_LIST`     | `{ id, patch }`  | Edits title/description/cover, refreshes `updatedAt`                                                                                                           |
+| `DELETE_LIST`     | `{ id }`         | Removes the list **and all items whose `listId` matches**                                                                                                      |
+| `ADD_ITEM`        | `ItemDraft`      | Creates an item in an existing list (optional progress range; auto-completes when current ≥ end), prepends to `items`; ignored if the list is missing          |
+| `UPDATE_ITEM`     | `{ id, patch }`  | Edits fields (including moving to another existing list via `listId`), progress range (null clears) and syncs completion from the range, refreshes `updatedAt` |
+| `DELETE_ITEM`     | `{ id }`         | Removes the item                                                                                                                                               |
+| `TOGGLE_COMPLETE` | `{ id }`         | Flips `completed`, sets/clears `completedAt`; for ranged items sets `current` to `end` (complete) or `start` (active)                                          |
+| `IMPORT_STATE`    | `PersistedState` | Replaces all lists, items, theme and language (used by import after confirmation)                                                                              |
+| `RESET`           | —                | Clears all lists and items, keeps theme and language                                                                                                           |
+| `SET_THEME`       | `{ theme }`      | Updates theme preference                                                                                                                                       |
+| `SET_LANGUAGE`    | `{ language }`   | Updates the UI language preference (`"en"` / `"zh"`); persisted like theme                                                                                     |
 
 ### Derived selectors (`selectors.ts`)
 
 - `selectVisibleItems(items, filters)` — applies search → status → sort (no category filter).
-- `selectStats(items)` — `{ total, completed, active, percent }` for any set of items.
+- `selectStats(items)` — `{ total, completed, active, percent }` for any set of items; `percent` is the rounded average of each item's progress fraction (so ranged items contribute partial progress).
 - `selectListsWithStats(lists, items)` — `ListSummary[]` (`{ list, stats }`): groups items by `listId` and computes each list's stats from the items that live inside it. Used by the overview; items pointing at missing lists are ignored.
 
 ### Persistence & data safety
 
-- On mount: `loadState()` reads `bucketlist:state`; if missing, reads legacy `bucketlist:v1`; parses/migrates (v2/v1 → v3) and falls back to the empty state on failures. A fresh state's language is detected from the browser (`zh` → 中文, otherwise English).
+- On mount: `loadState()` reads `bucketlist:state`; if missing, reads legacy `bucketlist:v1`; parses/migrates (v3/v2/v1 → v4) and falls back to the empty state on failures. A fresh state's language is detected from the browser (`zh` → 中文, otherwise English).
 - On state change: debounced `saveState()` (150 ms). Returns success/failure; the provider tracks `storageError` and shows a warning telling the user to export a backup when saving fails.
 - On `pagehide` / tab hidden: pending debounced write is flushed immediately.
 - Persistent storage: `usePersistentStorage` checks `navigator.storage.persisted()` and, if not already persistent, calls `navigator.storage.persist()`. The request is best-effort: Chrome decides silently from site engagement and often declines on a fresh or local origin; denial and lack of support are normal outcomes and stay silent in the UI. `StorageStatus` shows only a small confirmation when storage is persisted, and a prominent warning when `localStorage` writes actually fail (`storageError`).
-- Language preference is state: switching re-renders all UI copy immediately, updates `<html lang>`, and is saved with the rest of the state (and included in backups). Loading a v3 backup adopts the backup's language; loading a v1/v2 backup keeps the current UI language.
+- Language preference is state: switching re-renders all UI copy immediately, updates `<html lang>`, and is saved with the rest of the state (and included in backups). Loading a v4/v3 backup adopts the backup's language; loading a v1/v2 backup keeps the current UI language.
 - Only `{ version, lists, items, theme, language }` is persisted; filters stay ephemeral.
 
 ---
 
 ## 6. Component Breakdown
 
-| Component            | Responsibility                                                                                               | Key props / state                                                  |
-| -------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| `App`                | View switching between overview and list detail; dialogs; announcements                                      | —                                                                  |
-| `Header`             | Hero artwork, brand, export/import, language & theme controls, overall progress                              | `onAnnounce`, `onImported`                                         |
-| `ProgressSummary`    | Glass card: overall ring, percent, completed/total, list count                                               | — (reads context)                                                  |
-| `ProgressRing`       | SVG circular progress, `brand` or `inverse` tone                                                             | `percent`, `size`, `strokeWidth`, `tone`                           |
-| `ListsOverview`      | “Your lists” heading, summary counts, New list CTA, card grid or empty state                                 | `lists`, `items`, callbacks                                        |
-| `ListCard`           | Cover image, title/description, item-count chip, derived progress bar, edit/delete                           | `list`, `stats`, callbacks                                         |
-| `ListDialog`         | Create/edit a list: name, description, cover radio grid                                                      | `open`, `mode`, `initialValue`, `onSubmit`, `onClose`              |
-| `Toolbar`            | Search, status segmented control, sort select, “Add item”                                                    | `filters`, `onFiltersChange`, `onAdd`                              |
-| `SearchInput`        | Search box with clear button                                                                                 | `value`, `onChange`                                                |
-| `StatusSortControls` | All/Active/Completed toggle + sort dropdown                                                                  | `status`, `sort`, handlers                                         |
-| `AddItemDialog`      | Create/edit/move an item: title, description, list select, target date, priority                             | `open`, `mode`, `initialValue`, `lists`, `defaultListId`, handlers |
-| `ItemList`           | Grid of item cards, or empty state                                                                           | `items`, `hasAnyItems`, callbacks                                  |
-| `ItemCard`           | Title, notes, priority/Completed badge, target date, checkbox, edit/delete                                   | `item`, callbacks                                                  |
-| `EmptyState`         | Empty list vs no filter matches                                                                              | `variant`, `onAdd`, `onClearFilters`                               |
-| `ConfirmDialog`      | Guards destructive delete (item or list)                                                                     | `open`, `title`, `message`, `onConfirm`, `onCancel`                |
-| `DataActions`        | Export JSON backup / import with strict validation and confirmation                                          | `onAnnounce`, `onImported`                                         |
-| `StorageStatus`      | Small confirmation when storage is persisted; save-failure alert (declined/unsupported requests stay silent) | — (reads context)                                                  |
-| `ThemeToggle`        | Cycles light → dark → system                                                                                 | —                                                                  |
-| `LanguageToggle`     | Switches English ↔ 中文, shows the current language (`EN` / `中文`)                                          | — (reads context)                                                  |
+| Component            | Responsibility                                                                                                                        | Key props / state                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `App`                | View switching between overview and list detail; dialogs; announcements                                                               | —                                                                  |
+| `Header`             | Hero artwork, brand, export/import, language & theme controls, overall progress                                                       | `onAnnounce`, `onImported`                                         |
+| `ProgressSummary`    | Glass card: overall ring, percent, completed/total, list count                                                                        | — (reads context)                                                  |
+| `ProgressRing`       | SVG circular progress, `brand` or `inverse` tone                                                                                      | `percent`, `size`, `strokeWidth`, `tone`                           |
+| `ListsOverview`      | “Your lists” heading, summary counts, New list CTA, card grid or empty state                                                          | `lists`, `items`, callbacks                                        |
+| `ListCard`           | Cover image, title/description, item-count chip, derived progress bar, edit/delete                                                    | `list`, `stats`, callbacks                                         |
+| `ListDialog`         | Create/edit a list: name, description, cover radio grid                                                                               | `open`, `mode`, `initialValue`, `onSubmit`, `onClose`              |
+| `Toolbar`            | Search, status segmented control, sort select, “Add item”                                                                             | `filters`, `onFiltersChange`, `onAdd`                              |
+| `SearchInput`        | Search box with clear button                                                                                                          | `value`, `onChange`                                                |
+| `StatusSortControls` | All/Active/Completed toggle + sort dropdown                                                                                           | `status`, `sort`, handlers                                         |
+| `AddItemDialog`      | Create/edit/move an item: title, description, list select, target date, priority, optional start/end/current progress range           | `open`, `mode`, `initialValue`, `lists`, `defaultListId`, handlers |
+| `ItemList`           | Grid of item cards, or empty state                                                                                                    | `items`, `hasAnyItems`, callbacks                                  |
+| `ItemCard`           | Title, notes, optional numeric progress bar (`current / end · percent`), priority/Completed badge, target date, checkbox, edit/delete | `item`, callbacks                                                  |
+| `EmptyState`         | Empty list vs no filter matches                                                                                                       | `variant`, `onAdd`, `onClearFilters`                               |
+| `ConfirmDialog`      | Guards destructive delete (item or list)                                                                                              | `open`, `title`, `message`, `onConfirm`, `onCancel`                |
+| `DataActions`        | Export JSON backup / import with strict validation and confirmation                                                                   | `onAnnounce`, `onImported`                                         |
+| `StorageStatus`      | Small confirmation when storage is persisted; save-failure alert (declined/unsupported requests stay silent)                          | — (reads context)                                                  |
+| `ThemeToggle`        | Cycles light → dark → system                                                                                                          | —                                                                  |
+| `LanguageToggle`     | Switches English ↔ 中文, shows the current language (`EN` / `中文`)                                                                   | — (reads context)                                                  |
 
 **Card interactions:** complete checkbox (optimistic instant + confetti unless reduced motion), hover/focus reveals edit/delete on items; list cards are opened by clicking anywhere on the card, with edit/delete icon buttons overlaid on the cover.
 
@@ -369,7 +387,8 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 
 - **Overview → list**: click a list card (entire card is a button labelled `Open list "<title>"`); hover/focus lifts the card and zooms the cover slightly. Edit/delete icon buttons sit on the cover and don't trigger opening.
 - **New list**: opens `ListDialog` (name, optional description, six-cover radio grid). Created list appears first in the grid and animates in.
-- **Add item flow**: `AddItemDialog` with title (required), description, list select (defaults to the open list), target date, priority. Enter submits; Esc/overlay closes; focus trapped; title autofocused.
+- **Add item flow**: `AddItemDialog` with title (required), description, list select (defaults to the open list), target date, priority and an optional progress range (start, end, current). Enter submits; Esc/overlay closes; focus trapped; title autofocused.
+- **Numeric progress flow:** fill start `0`, end `100`, current `23` → the card shows `23 / 100` and a 23% bar; the list and overall progress include that fraction. Editing current to `100` marks the item complete automatically; ticking the checkbox jumps current to `end`, unticking resets it to `start`. Clearing the range fields removes the range while keeping the item.
 - **Complete flow:** checkbox triggers subtle check animation + confetti burst (respects `prefers-reduced-motion`); progress ring/bars update.
 - **Delete flows:** item delete asks confirmation; list delete asks confirmation and states how many items will be deleted with it.
 - **Language switch:** the globe toggle in the hero flips every label, dialog, validation message, announcement and date format between English and 中文 instantly; the choice is persisted and `document.documentElement.lang` becomes `en` or `zh-CN`.
@@ -392,17 +411,18 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 3. **Add items inside a list:** open card → “Add your first item” → fill title/priority/date/notes → item appears in list grid; list banner progress updates.
 4. **Check progress from outside:** tick items complete inside the list → go back via “All lists” → list card shows `completed of total done · percent` and the progress bar; hero shows overall percent and totals across lists.
 5. **Organize:** search / status / sort inside a list; edit an item and move it to another list; edit a list's name/description/cover; delete item/list with confirmation.
-6. **Return visit:** state rehydrates from `localStorage` (or migrates v1/v2 data); theme and language restored; overview shows all lists.
-7. **Backup / restore:** header download exports v3 JSON; upload validates and asks for confirmation before replacing data; v1/v2 backups are upgraded on import.
-8. **Language:** click EN / 中文 in the hero → all UI copy, dates, validation messages and screen-reader labels switch immediately → reload restores the same language from persisted state → a v3 backup carries the language to another browser.
+6. **Return visit:** state rehydrates from `localStorage` (or migrates v1/v2/v3 data); theme and language restored; overview shows all lists.
+7. **Backup / restore:** header download exports v4 JSON; upload validates and asks for confirmation before replacing data; v1/v2/v3 backups are upgraded on import.
+8. **Language:** click EN / 中文 in the hero → all UI copy, dates, validation messages and screen-reader labels switch immediately → reload restores the same language from persisted state → a v4 backup carries the language to another browser.
+9. **Partial progress:** edit an item to set start 0 / end 100 / current 23 → item card and list card show 23% → update current later to 100 → item becomes completed and list progress increases accordingly.
 
 ---
 
 ## 9. Testing Strategy
 
-- **Unit (Vitest):** `reducer.ts` (item + list + language actions, cascade delete, moves, reset), `selectors.ts` (filter/sort/stats/per-list stats), `storage.ts` (v3 validation, v2/v1 migration, legacy key loading, strict backup parsing, serialization), `persistence.ts` (unsupported/granted/denied/exception paths), `i18n/translations.test.ts` (every key present in both languages, matching placeholders, interpolation), `utils/dates.test.ts` (localized date formats).
-- **Component (React Testing Library):** `AddItemDialog` validation/prefill/list selection, `ListDialog` validation/cover selection/edit prefill, `ItemCard` rendering/callbacks, `DataActions` import rejection/confirmation/cancel/export/legacy upgrade, `StorageStatus` (confirmation when persisted, silent on declined/unsupported requests, save-failure alert).
-- **Integration:** `App.test.tsx` creates a list, adds two items, completes one, returns to the overview and asserts the list card and overall progress are computed from the items; a second test switches the UI to Chinese and back, checking translated copy and `<html lang>`.
+- **Unit (Vitest):** `reducer.ts` (item + list + language actions, progress range validation, completion sync, cascade delete, moves, reset), `selectors.ts` (filter/sort, weighted stats with partial progress, per-list stats), `storage.ts` (v4 validation, v3/v2/v1 migration, legacy key loading, strict backup parsing including progress ranges, serialization), `persistence.ts` (unsupported/granted/denied/exception paths), `i18n/translations.test.ts` (every key present in both languages, matching placeholders, interpolation), `utils/dates.test.ts` (localized date formats), `utils/progress.test.ts` (fractions, clamping, defaults).
+- **Component (React Testing Library):** `AddItemDialog` validation/prefill/list selection/progress-range validation, `ListDialog` validation/cover selection/edit prefill, `ItemCard` rendering/callbacks/progress bar, `DataActions` import rejection/confirmation/cancel/export/legacy upgrade, `StorageStatus` (confirmation when persisted, silent on declined/unsupported requests, save-failure alert).
+- **Integration:** `App.test.tsx` creates a list, adds two items, completes one, returns to the overview and asserts the list card and overall progress are computed from the items; a second test switches the UI to Chinese and back, checking translated copy and `<html lang>`; a third test adds an item with start 0 / end 100 / current 23 and verifies 23% on the item, list and overview.
 - **Visual/manual:** light/dark, desktop/mobile widths, seeded overview and list detail (rendered via headless Chrome during development).
 
 ---
@@ -426,3 +446,4 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 - Covers use bundled SVG artwork instead of remote images so the app stays fully offline and needs no image hosting.
 - **English and 中文** are the supported languages. The UI is auto-detected from the browser on first visit, can be switched any time from the hero, is stored in `PersistedState.language`, and travels with v3 backups. All copy lives in the typed dictionary in `src/i18n/translations.ts`; adding another language means adding a dictionary entry and a `Language` union member.
 - The brand label is localized as **BucketList** (English) / **愿望清单** (中文), including `document.title` and both in-app brand labels (hero pill and list-detail header).
+- **Optional numeric progress ranges** are per item (`progress: { start, end, current? }`). Lists and overall progress use the average of item progress fractions, so a book read to page 23 of 100 contributes 23%. Completion is derived from the range; items without a range behave exactly as before (0% or 100%). Stored under schema v4.

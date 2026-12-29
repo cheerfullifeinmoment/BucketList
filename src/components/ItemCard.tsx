@@ -4,6 +4,7 @@ import { PRIORITY_BADGE, PRIORITY_LABEL_KEYS } from "../constants/priorities";
 import { useI18n } from "../i18n/useI18n";
 import type { BucketItem } from "../types";
 import { formatDate } from "../utils/dates";
+import { getItemPercent, getProgressCurrent } from "../utils/progress";
 
 interface ItemCardProps {
   item: BucketItem;
@@ -30,6 +31,8 @@ export function ItemCard({ item, onToggle, onEdit, onDelete }: ItemCardProps) {
   const { t, language } = useI18n();
   const [celebrating, setCelebrating] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const progress = item.progress;
+  const progressPercent = progress ? getItemPercent(item) : 0;
 
   useEffect(() => {
     return () => {
@@ -137,6 +140,28 @@ export function ItemCard({ item, onToggle, onEdit, onDelete }: ItemCardProps) {
             >
               {item.description}
             </p>
+          )}
+
+          {progress && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+                <span>{t("item.progressValue", { current: getProgressCurrent(progress), end: progress.end })}</span>
+                <span className="font-semibold text-slate-700 dark:text-slate-200">{progressPercent}%</span>
+              </div>
+              <div
+                className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"
+                role="progressbar"
+                aria-label={t("item.progressAria", { title: item.title, percent: progressPercent })}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progressPercent}
+              >
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-500 to-sky-500 transition-[width] duration-500 ease-out motion-reduce:transition-none"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+            </div>
           )}
 
           <div className="flex flex-wrap items-center gap-2 pt-1">

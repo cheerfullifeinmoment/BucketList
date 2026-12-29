@@ -17,7 +17,7 @@ const secondList: GoalList = {
   cover: "forest",
 };
 
-const baseState: PersistedState = { version: 3, lists: [list], items: [], theme: "system", language: "en" };
+const baseState: PersistedState = { version: 4, lists: [list], items: [], theme: "system", language: "en" };
 
 const draft = {
   listId: "list-1",
@@ -145,7 +145,7 @@ describe("reducer", () => {
 
     const imported = reducer(baseState, {
       type: "IMPORT_STATE",
-      payload: { version: 3, lists: [secondList], items: withItem.items, theme: "light", language: "zh" },
+      payload: { version: 4, lists: [secondList], items: withItem.items, theme: "light", language: "zh" },
     });
     expect(imported.lists).toHaveLength(1);
     expect(imported.lists[0].id).toBe("list-2");
@@ -162,5 +162,75 @@ describe("reducer", () => {
     expect(translated.lists).toEqual(withItem.lists);
     expect(translated.items).toEqual(withItem.items);
     expect(translated.theme).toBe(withItem.theme);
+  });
+
+  it("adds an item with an optional progress range and auto-completes at the end", () => {
+    const partial = reducer(baseState, {
+      type: "ADD_ITEM",
+      payload: { ...draft, title: "Read Dune", progress: { start: 0, end: 100, current: 23 } },
+    });
+    expect(partial.items[0].progress).toEqual({ start: 0, end: 100, current: 23 });
+    expect(partial.items[0].completed).toBe(false);
+
+    const finished = reducer(baseState, {
+      type: "ADD_ITEM",
+      payload: { ...draft, title: "Finish Dune", progress: { start: 0, end: 100, current: 100 } },
+    });
+    expect(finished.items[0].completed).toBe(true);
+    expect(finished.items[0].completedAt).toBeTruthy();
+  });
+
+  it("syncs completion when editing the current value and clears a range with null", () => {
+    const withRange = reducer(baseState, {
+      type: "ADD_ITEM",
+      payload: { ...draft, progress: { start: 0, end: 100, current: 23 } },
+    });
+    const id = withRange.items[0].id;
+
+    const progressed = reducer(withRange, {
+      type: "UPDATE_ITEM",
+      payload: { id, patch: { progress: { start: 0, end: 100, current: 80 } } },
+    });
+    expect(progressed.items[0].progress).toEqual({ start: 0, end: 100, current: 80 });
+    expect(progressed.items[0].completed).toBe(false);
+
+    const finished = reducer(progressed, {
+      type: "UPDATE_ITEM",
+      payload: { id, patch: { progress: { start: 0, end: 100, current: 100 } } },
+    });
+    expect(finished.items[0].completed).toBe(true);
+    expect(finished.items[0].completedAt).toBeTruthy();
+
+    const reopened = reducer(finished, {
+      type: "UPDATE_ITEM",
+      payload: { id, patch: { progress: { start: 0, end: 100, current: 40 } } },
+    });
+    expect(reopened.items[0].completed).toBe(false);
+    expect(reopened.items[0].completedAt).toBeUndefined();
+
+    const cleared = reducer(reopened, {
+      type: "UPDATE_ITEM",
+      payload: { id, patch: { progress: null } },
+    });
+    expect(cleared.items[0].progress).toBeUndefined();
+    expect(cleared.items[0].completed).toBe(false);
+  });
+
+  it("completes a ranged item by moving current to end and resets to start when toggled back", () => {
+    const withRange = reducer(baseState, {
+      type: "ADD_ITEM",
+      payload: { ...draft, progress: { start: 10, end: 100, current: 23 } },
+    });
+    const id = withRange.items[0].id;
+
+    const completed = reducer(withRange, { type: "TOGGLE_COMPLETE", payload: { id } });
+    expect(completed.items[0].completed).toBe(true);
+    expect(completed.items[0].progress).toEqual({ start: 10, end: 100, current: 100 });
+    expect(completed.items[0].completedAt).toBeTruthy();
+
+    const reopened = reducer(completed, { type: "TOGGLE_COMPLETE", payload: { id } });
+    expect(reopened.items[0].completed).toBe(false);
+    expect(reopened.items[0].progress).toEqual({ start: 10, end: 100, current: 10 });
+    expect(reopened.items[0].completedAt).toBeUndefined();
   });
 });

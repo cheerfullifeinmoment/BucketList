@@ -10,6 +10,7 @@ import type {
   Theme,
 } from "../types";
 import { createId } from "../utils/ids";
+import { isRangeComplete, normalizeProgress } from "../utils/progress";
 
 export type BucketListAction =
   | { type: "ADD_ITEM"; payload: ItemDraft }
@@ -74,19 +75,23 @@ export function reducer(state: PersistedState, action: BucketListAction): Persis
     }
 
     case "ADD_ITEM": {
-      const { listId, title, description, priority, targetDate } = action.payload;
+      const { listId, title, description, priority, targetDate, progress: rawProgress } = action.payload;
       if (!state.lists.some((list) => list.id === listId)) return state;
       const timestamp = nowIso();
+      const progress = rawProgress ? normalizeProgress(rawProgress, true) : undefined;
+      const completed = progress ? isRangeComplete(progress) : false;
       const item: BucketItem = {
         id: createId(),
         listId,
         title: title.trim(),
         priority,
-        completed: false,
+        completed,
         createdAt: timestamp,
         updatedAt: timestamp,
+        ...(completed ? { completedAt: timestamp } : {}),
         ...(description?.trim() ? { description: description.trim() } : {}),
         ...(targetDate ? { targetDate } : {}),
+        ...(progress ? { progress } : {}),
       };
       return { ...state, items: [item, ...state.items] };
     }
@@ -113,6 +118,21 @@ export function reducer(state: PersistedState, action: BucketListAction): Persis
             if (patch.targetDate) updated.targetDate = patch.targetDate;
             else delete updated.targetDate;
           }
+          if (patch.progress !== undefined) {
+            if (patch.progress === null) {
+              delete updated.progress;
+            } else {
+              const normalized = normalizeProgress(patch.progress, true);
+              if (normalized) updated.progress = normalized;
+            }
+          }
+          if (updated.progress) {
+            // Items with a numeric range derive completion from current vs end.
+            const rangeComplete = isRangeComplete(updated.progress);
+            if (rangeComplete && !updated.completed) updated.completedAt = timestamp;
+            if (!rangeComplete) delete updated.completedAt;
+            updated.completed = rangeComplete;
+          }
           return updated;
         }),
       };
@@ -129,6 +149,11 @@ export function reducer(state: PersistedState, action: BucketListAction): Persis
           if (item.id !== action.payload.id) return item;
           const completed = !item.completed;
           const updated: BucketItem = { ...item, completed, updatedAt: timestamp };
+          if (item.progress) {
+            // Completing a ranged item moves current to end; un-completing resets to start.
+            const current = completed ? item.progress.end : item.progress.start;
+            updated.progress = { ...item.progress, current };
+          }
           if (completed) updated.completedAt = timestamp;
           else delete updated.completedAt;
           return updated;

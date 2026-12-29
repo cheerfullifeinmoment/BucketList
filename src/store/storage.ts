@@ -1,13 +1,14 @@
 import { DEFAULT_COVER_ID, isCoverId } from "../constants/covers";
 import { detectLanguage } from "../i18n/detectLanguage";
-import type { BucketItem, CoverId, GoalList, Language, PersistedState, Priority, Theme } from "../types";
+import type { BucketItem, CoverId, GoalList, ItemProgress, Language, PersistedState, Priority, Theme } from "../types";
+import { normalizeProgress } from "../utils/progress";
 
 export const STORAGE_KEY = "bucketlist:state";
 /** Earlier releases stored a v1 state under this key; it is read once and never written. */
 export const LEGACY_STORAGE_KEYS = ["bucketlist:v1"] as const;
 
 export const EMPTY_STATE: PersistedState = {
-  version: 3,
+  version: 4,
   lists: [],
   items: [],
   theme: "system",
@@ -68,9 +69,21 @@ function normalizeList(raw: unknown, strict: boolean): GoalList | null {
   };
 }
 
-function normalizeItem(raw: unknown): BucketItem | null {
+function normalizeItem(raw: unknown, strict: boolean): BucketItem | null {
   if (!isRecord(raw)) return null;
-  const { id, listId, title, priority, completed, createdAt, updatedAt, description, completedAt, targetDate } = raw;
+  const {
+    id,
+    listId,
+    title,
+    priority,
+    completed,
+    createdAt,
+    updatedAt,
+    description,
+    completedAt,
+    targetDate,
+    progress,
+  } = raw;
 
   if (typeof id !== "string" || !id) return null;
   if (typeof listId !== "string" || !listId) return null;
@@ -78,6 +91,13 @@ function normalizeItem(raw: unknown): BucketItem | null {
   if (typeof priority !== "string" || !PRIORITY_IDS.has(priority)) return null;
   if (typeof completed !== "boolean") return null;
   if (typeof createdAt !== "string" || typeof updatedAt !== "string") return null;
+
+  let normalizedProgress: ItemProgress | undefined;
+  if (progress !== undefined && progress !== null) {
+    // Strict import rejects an out-of-range current value; lenient load clamps it.
+    normalizedProgress = normalizeProgress(progress, !strict);
+    if (!normalizedProgress && strict) return null;
+  }
 
   return {
     id,
@@ -90,6 +110,7 @@ function normalizeItem(raw: unknown): BucketItem | null {
     ...(typeof description === "string" ? { description } : {}),
     ...(typeof completedAt === "string" ? { completedAt } : {}),
     ...(typeof targetDate === "string" ? { targetDate } : {}),
+    ...(normalizedProgress ? { progress: normalizedProgress } : {}),
   };
 }
 
@@ -120,7 +141,7 @@ function normalizeContent(raw: Record<string, unknown>, strict: boolean): StateC
   const items: BucketItem[] = [];
   const itemIds = new Set<string>();
   for (const entry of raw.items) {
-    const item = normalizeItem(entry);
+    const item = normalizeItem(entry, strict);
     if (!item) {
       if (strict) return null;
       continue;
@@ -138,7 +159,7 @@ function normalizeContent(raw: Record<string, unknown>, strict: boolean): StateC
 
 function buildState(content: StateContent, language: Language): PersistedState {
   return {
-    version: 3,
+    version: 4,
     lists: content.lists,
     items: content.items,
     theme: content.theme,
@@ -146,8 +167,8 @@ function buildState(content: StateContent, language: Language): PersistedState {
   };
 }
 
-/** v3 carries an explicit language; strict backup import requires it. */
-function normalizeStateV3(
+/** v4 and v3 carry an explicit language; strict backup import requires it. */
+function normalizeStateWithLanguage(
   raw: Record<string, unknown>,
   strict: boolean,
   fallbackLanguage: Language,
@@ -247,20 +268,22 @@ function migrateV1(raw: Record<string, unknown>, strict: boolean, fallbackLangua
 /** Lenient conversion used when loading local state. Unknown shapes become the empty state. */
 export function migrate(raw: unknown, fallbackLanguage: Language = detectLanguage()): PersistedState {
   if (!isRecord(raw)) return EMPTY_STATE;
-  if (raw.version === 3) return normalizeStateV3(raw, false, fallbackLanguage) ?? EMPTY_STATE;
+  if (raw.version === 4) return normalizeStateWithLanguage(raw, false, fallbackLanguage) ?? EMPTY_STATE;
+  if (raw.version === 3) return normalizeStateWithLanguage(raw, false, fallbackLanguage) ?? EMPTY_STATE;
   if (raw.version === 2) return normalizeStateV2(raw, false, fallbackLanguage) ?? EMPTY_STATE;
   if (raw.version === 1) return migrateV1(raw, false, fallbackLanguage) ?? EMPTY_STATE;
   return EMPTY_STATE;
 }
 
 /**
- * Strict parser for backup files. A v3 backup must be fully valid (including
- * language); valid v2/v1 backups are upgraded to v3. Backups without a language
- * keep the current UI language as their fallback.
+ * Strict parser for backup files. A v4 backup must be fully valid (valid
+ * language and progress ranges); valid v3/v2/v1 backups are upgraded to v4.
+ * Backups without a language keep the current UI language as their fallback.
  */
 export function parseImportedState(raw: unknown, fallbackLanguage: Language = detectLanguage()): PersistedState | null {
   if (!isRecord(raw)) return null;
-  if (raw.version === 3) return normalizeStateV3(raw, true, fallbackLanguage);
+  if (raw.version === 4) return normalizeStateWithLanguage(raw, true, fallbackLanguage);
+  if (raw.version === 3) return normalizeStateWithLanguage(raw, true, fallbackLanguage);
   if (raw.version === 2) return normalizeStateV2(raw, true, fallbackLanguage);
   if (raw.version === 1) return migrateV1(raw, true, fallbackLanguage);
   return null;

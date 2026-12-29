@@ -58,4 +58,16 @@ describe("ItemCard", () => {
     expect(screen.getByRole("heading", { name: "Fly to Japan" })).toHaveClass("line-through");
     expect(screen.getByText("Completed")).toBeInTheDocument();
   });
+
+  it("renders a numeric progress range on the card", () => {
+    const book: BucketItem = { ...item, progress: { start: 0, end: 100, current: 23 } };
+    render(<ItemCard item={book} onToggle={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
+
+    expect(screen.getByText("23 / 100")).toBeInTheDocument();
+    expect(screen.getByText("23%")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: /"fly to japan" progress: 23%/i })).toHaveAttribute(
+      "aria-valuenow",
+      "23",
+    );
+  });
 });

@@ -117,6 +117,29 @@ describe("selectStats", () => {
   it("returns zero percent for an empty list", () => {
     expect(selectStats([])).toEqual({ total: 0, completed: 0, active: 0, percent: 0 });
   });
+
+  it("weights partial numeric progress in stats", () => {
+    const partial = makeItem({
+      id: "p1",
+      title: "Read Dune",
+      listId: "books",
+      progress: { start: 0, end: 100, current: 23 },
+    });
+    const completed = makeItem({ id: "p2", title: "Done", listId: "books", completed: true });
+    expect(selectStats([partial, completed])).toEqual({ total: 2, completed: 1, active: 1, percent: 62 });
+  });
+
+  it("supports non-zero start values and defaults current to start", () => {
+    const inProgress = makeItem({
+      id: "p1",
+      title: "Level up",
+      progress: { start: 50, end: 150, current: 75 },
+    });
+    expect(selectStats([inProgress]).percent).toBe(25);
+
+    const notStarted = makeItem({ id: "p2", title: "Not started", progress: { start: 50, end: 150 } });
+    expect(selectStats([notStarted]).percent).toBe(0);
+  });
 });
 
 describe("selectListsWithStats", () => {
@@ -134,5 +157,17 @@ describe("selectListsWithStats", () => {
   it("keeps the given list order", () => {
     const summaries = selectListsWithStats([...lists].reverse(), items);
     expect(summaries.map(({ list }) => list.id)).toEqual(["empty", "books", "movies"]);
+  });
+
+  it("uses partial item progress when summarizing a list", () => {
+    const reading = { ...lists[0], id: "reading", title: "Reading" };
+    const book = makeItem({
+      id: "book",
+      listId: "reading",
+      title: "Dune",
+      progress: { start: 0, end: 100, current: 23 },
+    });
+    const [summary] = selectListsWithStats([reading], [book]);
+    expect(summary.stats).toEqual({ total: 1, completed: 0, active: 1, percent: 23 });
   });
 });

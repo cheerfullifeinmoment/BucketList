@@ -25,7 +25,7 @@ function DataSnapshot() {
 }
 
 const existing: PersistedState = {
-  version: 3,
+  version: 4,
   theme: "light",
   language: "en",
   lists: [
@@ -51,7 +51,7 @@ const existing: PersistedState = {
 };
 
 const backup: PersistedState = {
-  version: 3,
+  version: 4,
   theme: "dark",
   language: "en",
   lists: [
@@ -70,6 +70,7 @@ const backup: PersistedState = {
       title: "Run a marathon",
       priority: "medium",
       completed: false,
+      progress: { start: 0, end: 42, current: 10 },
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-01T00:00:00.000Z",
     },
@@ -240,7 +241,7 @@ describe("DataActions", () => {
     expect(document.querySelector("a[download]")).toBeNull();
   });
 
-  it("adopts the language carried by a v3 backup", async () => {
+  it("adopts the language carried by a v4 backup", async () => {
     seedStorage(existing);
     const chineseBackup: PersistedState = { ...backup, language: "zh" };
     const { onAnnounce } = renderActions();

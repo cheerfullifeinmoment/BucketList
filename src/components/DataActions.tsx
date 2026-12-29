@@ -29,7 +29,7 @@ export function DataActions({ onAnnounce, onImported }: DataActionsProps) {
 
   const handleExport = () => {
     try {
-      const state: PersistedState = { version: 3, lists, items, theme, language };
+      const state: PersistedState = { version: 4, lists, items, theme, language };
       const blob = new Blob([serializeBackup(state)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -77,7 +77,7 @@ export function DataActions({ onAnnounce, onImported }: DataActionsProps) {
 
   const confirmImport = () => {
     if (!pendingImport) return;
-    // A v3 backup may carry a different language; announce the result in the
+    // A newer backup may carry a different language; announce the result in the
     // language the UI is about to switch to.
     const nextLanguage = pendingImport.language;
     const countIn = (unit: "item" | "list", value: number) => {

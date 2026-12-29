@@ -1,5 +1,6 @@
 import { PRIORITY_RANK } from "../constants/priorities";
 import type { BucketItem, FilterState, GoalList } from "../types";
+import { getItemProgress } from "../utils/progress";
 
 export interface BucketStats {
   total: number;
@@ -56,18 +57,24 @@ export function selectVisibleItems(items: BucketItem[], filters: FilterState): B
   return sorted;
 }
 
-/** Progress for a set of items. Used both globally and per list. */
+/**
+ * Progress for a set of items. `percent` is the rounded average of each item's
+ * progress fraction, so items with a numeric range contribute partial progress
+ * while plain items contribute 0 or 1. Completed/active remain item counts.
+ */
 export function selectStats(items: BucketItem[]): BucketStats {
   let completed = 0;
+  let progressSum = 0;
   for (const item of items) {
     if (item.completed) completed += 1;
+    progressSum += getItemProgress(item);
   }
   const total = items.length;
   return {
     total,
     completed,
     active: total - completed,
-    percent: total === 0 ? 0 : Math.round((completed / total) * 100),
+    percent: total === 0 ? 0 : Math.round((progressSum / total) * 100),
   };
 }
 
