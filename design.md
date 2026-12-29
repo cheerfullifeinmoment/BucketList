@@ -425,3 +425,4 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 - Custom categories are gone; **user-defined lists** replace them, with per-list covers and item-derived progress shown both inside and outside the list.
 - Covers use bundled SVG artwork instead of remote images so the app stays fully offline and needs no image hosting.
 - **English and 中文** are the supported languages. The UI is auto-detected from the browser on first visit, can be switched any time from the hero, is stored in `PersistedState.language`, and travels with v3 backups. All copy lives in the typed dictionary in `src/i18n/translations.ts`; adding another language means adding a dictionary entry and a `Language` union member.
+- The brand label is localized as **BucketList** (English) / **愿望清单** (中文), including `document.title` and both in-app brand labels (hero pill and list-detail header).

@@ -7,6 +7,7 @@ beforeEach(() => {
   window.localStorage.clear();
   document.documentElement.classList.remove("dark");
   document.documentElement.lang = "en";
+  document.title = "BucketList";
 });
 
 describe("App list workflow", () => {
@@ -72,6 +73,8 @@ describe("App language switching", () => {
     expect(screen.getByRole("button", { name: /创建第一个列表/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "切换为英文" })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe("zh-CN");
+    expect(document.title).toBe("愿望清单");
+    expect(screen.getByText("愿望清单", { selector: "span" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "创建第一个列表" }));
     const dialog = screen.getByRole("dialog");
@@ -83,5 +86,7 @@ describe("App language switching", () => {
     await user.click(screen.getByRole("button", { name: "切换为英文" }));
     expect(await screen.findByRole("heading", { name: /your lists/i })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe("en");
+    expect(document.title).toBe("BucketList");
+    expect(screen.getByText("BucketList", { selector: "span" })).toBeInTheDocument();
   });
 });

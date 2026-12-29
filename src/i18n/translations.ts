@@ -12,6 +12,8 @@ export const en = {
   "unit.list.one": "{count} list",
   "unit.list.other": "{count} lists",
 
+  "brand.name": "BucketList",
+
   "header.titleLead": "Turn big dreams",
   "header.titleAccent": "into a plan.",
   "header.tagline":
@@ -183,6 +185,8 @@ export const zh: Record<TranslationKey, string> = {
   "unit.list.one": "{count} 个列表",
   "unit.list.other": "{count} 个列表",
 
+  "brand.name": "愿望清单",
+
   "header.titleLead": "把大大的梦想",
   "header.titleAccent": "写成计划。",
   "header.tagline": "把想看的风景、想做的事收进清单，分成一个个列表，看每一小步慢慢累积。",
@@ -314,7 +318,7 @@ export const zh: Record<TranslationKey, string> = {
   "data.exportTitle": "导出备份",
   "data.importAria": "从 JSON 导入数据",
   "data.importTitle": "导入备份",
-  "data.invalidBackup": "这个文件不是有效的 BucketList 备份。",
+  "data.invalidBackup": "这个文件不是有效的愿望清单备份。",
   "data.tooLarge": "备份文件太大，无法导入。",
   "data.exportError": "导出备份失败，请重试。",
   "data.exportAnnounce": "已导出 {lists}，共 {items} 到备份文件。",

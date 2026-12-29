@@ -33,6 +33,7 @@ Lists replace the old fixed categories. A list is just a named collection with a
 
 - On first visit the language is detected from the browser (`zh`, `zh-CN`, `zh-TW`… → 简体中文, otherwise English).
 - The hero’s globe button shows the current language (`EN` / `中文`) and switches instantly. Every label, dialog, validation message, placeholder, date format and screen-reader announcement follows, and `<html lang>` becomes `en` or `zh-CN`.
+- The brand name is localized too: **BucketList** in English and **愿望清单** in Chinese, including the browser tab title and the brand labels in the hero and list-detail header.
 - The choice is stored in persisted state (`language: "en" | "zh"`), restored on reload, and carried by v3 backups. Importing a v1/v2 backup keeps the current UI language.
 - All copy lives in the typed dictionary in [`src/i18n/translations.ts`](./src/i18n/translations.ts); adding a language means adding a dictionary and a `Language` union member.
 

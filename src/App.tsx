@@ -11,6 +11,7 @@ import { StorageStatus } from "./components/StorageStatus";
 import { Toolbar } from "./components/Toolbar";
 import { getCover } from "./constants/covers";
 import { useBucketList } from "./hooks/useBucketList";
+import { translate } from "./i18n/translations";
 import { useI18n } from "./i18n/useI18n";
 import { BucketListProvider } from "./store/BucketListContext";
 import { selectStats, selectVisibleItems } from "./store/selectors";
@@ -37,6 +38,7 @@ function BucketListView() {
 
   useEffect(() => {
     document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
+    document.title = translate(language, "brand.name");
   }, [language]);
 
   const selectedList = useMemo(() => lists.find((list) => list.id === selectedListId) ?? null, [lists, selectedListId]);
@@ -191,7 +193,7 @@ function BucketListView() {
               </button>
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-slate-400 dark:text-slate-500">
                 <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
-                BucketList
+                {t("brand.name")}
               </span>
             </div>
 

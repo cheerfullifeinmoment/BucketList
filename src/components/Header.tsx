@@ -27,7 +27,7 @@ export function Header({ onAnnounce, onImported }: HeaderProps) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-white/90 backdrop-blur-md">
             <Sparkles className="h-3.5 w-3.5 text-amber-200" aria-hidden="true" />
-            BucketList
+            {t("brand.name")}
           </span>
           <div className="flex items-center gap-2">
             <DataActions onAnnounce={onAnnounce} onImported={onImported} />
