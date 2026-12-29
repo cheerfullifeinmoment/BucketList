@@ -2,6 +2,8 @@ export type Priority = "low" | "medium" | "high";
 
 export type Theme = "light" | "dark" | "system";
 
+export type Language = "en" | "zh";
+
 export type CoverId = "aurora" | "sunrise" | "lagoon" | "forest" | "blossom" | "cosmos";
 
 export interface GoalList {
@@ -65,8 +67,9 @@ export interface FilterState {
 }
 
 export interface PersistedState {
-  version: 2;
+  version: 3;
   lists: GoalList[];
   items: BucketItem[];
   theme: Theme;
+  language: Language;
 }

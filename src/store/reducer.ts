@@ -1,4 +1,14 @@
-import type { BucketItem, GoalList, ItemDraft, ItemPatch, ListDraft, ListPatch, PersistedState, Theme } from "../types";
+import type {
+  BucketItem,
+  GoalList,
+  ItemDraft,
+  ItemPatch,
+  Language,
+  ListDraft,
+  ListPatch,
+  PersistedState,
+  Theme,
+} from "../types";
 import { createId } from "../utils/ids";
 
 export type BucketListAction =
@@ -11,7 +21,8 @@ export type BucketListAction =
   | { type: "DELETE_LIST"; payload: { id: string } }
   | { type: "IMPORT_STATE"; payload: PersistedState }
   | { type: "RESET" }
-  | { type: "SET_THEME"; payload: { theme: Theme } };
+  | { type: "SET_THEME"; payload: { theme: Theme } }
+  | { type: "SET_LANGUAGE"; payload: { language: Language } };
 
 function nowIso(): string {
   return new Date().toISOString();
@@ -133,6 +144,9 @@ export function reducer(state: PersistedState, action: BucketListAction): Persis
 
     case "SET_THEME":
       return { ...state, theme: action.payload.theme };
+
+    case "SET_LANGUAGE":
+      return { ...state, language: action.payload.language };
 
     default:
       return state;

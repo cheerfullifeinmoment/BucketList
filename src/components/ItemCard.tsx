@@ -1,6 +1,7 @@
 import { Calendar, Check, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { PRIORITY_BADGE, PRIORITY_LABELS } from "../constants/priorities";
+import { PRIORITY_BADGE, PRIORITY_LABEL_KEYS } from "../constants/priorities";
+import { useI18n } from "../i18n/useI18n";
 import type { BucketItem } from "../types";
 import { formatDate } from "../utils/dates";
 
@@ -26,6 +27,7 @@ const CONFETTI_BURST = [
 ];
 
 export function ItemCard({ item, onToggle, onEdit, onDelete }: ItemCardProps) {
+  const { t, language } = useI18n();
   const [celebrating, setCelebrating] = useState(false);
   const timerRef = useRef<number | null>(null);
 
@@ -80,7 +82,11 @@ export function ItemCard({ item, onToggle, onEdit, onDelete }: ItemCardProps) {
           type="button"
           role="checkbox"
           aria-checked={item.completed}
-          aria-label={item.completed ? `Mark "${item.title}" as active` : `Mark "${item.title}" as complete`}
+          aria-label={
+            item.completed
+              ? t("item.markActiveAria", { title: item.title })
+              : t("item.markCompleteAria", { title: item.title })
+          }
           onClick={handleToggle}
           className={[
             "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900",
@@ -106,7 +112,7 @@ export function ItemCard({ item, onToggle, onEdit, onDelete }: ItemCardProps) {
               <button
                 type="button"
                 onClick={() => onEdit(item)}
-                aria-label={`Edit "${item.title}"`}
+                aria-label={t("item.editAria", { title: item.title })}
                 className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-slate-800 dark:hover:text-slate-200"
               >
                 <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -114,7 +120,7 @@ export function ItemCard({ item, onToggle, onEdit, onDelete }: ItemCardProps) {
               <button
                 type="button"
                 onClick={() => onDelete(item)}
-                aria-label={`Delete "${item.title}"`}
+                aria-label={t("item.deleteAria", { title: item.title })}
                 className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:hover:bg-red-950 dark:hover:text-red-400"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -136,16 +142,16 @@ export function ItemCard({ item, onToggle, onEdit, onDelete }: ItemCardProps) {
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {item.completed && (
               <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-                Completed
+                {t("item.completed")}
               </span>
             )}
             <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${PRIORITY_BADGE[item.priority]}`}>
-              {PRIORITY_LABELS[item.priority]}
+              {t(PRIORITY_LABEL_KEYS[item.priority])}
             </span>
             {item.targetDate && (
               <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
                 <Calendar className="h-3 w-3" aria-hidden="true" />
-                {formatDate(item.targetDate)}
+                {formatDate(item.targetDate, language)}
               </span>
             )}
           </div>

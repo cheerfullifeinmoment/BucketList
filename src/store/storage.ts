@@ -1,19 +1,22 @@
 import { DEFAULT_COVER_ID, isCoverId } from "../constants/covers";
-import type { BucketItem, CoverId, GoalList, PersistedState, Priority, Theme } from "../types";
+import { detectLanguage } from "../i18n/detectLanguage";
+import type { BucketItem, CoverId, GoalList, Language, PersistedState, Priority, Theme } from "../types";
 
 export const STORAGE_KEY = "bucketlist:state";
 /** Earlier releases stored a v1 state under this key; it is read once and never written. */
 export const LEGACY_STORAGE_KEYS = ["bucketlist:v1"] as const;
 
 export const EMPTY_STATE: PersistedState = {
-  version: 2,
+  version: 3,
   lists: [],
   items: [],
   theme: "system",
+  language: detectLanguage(),
 };
 
 const PRIORITY_IDS = new Set<string>(["low", "medium", "high"]);
 const THEMES = new Set<string>(["light", "dark", "system"]);
+const LANGUAGES = new Set<string>(["en", "zh"]);
 
 type LegacyCategory = "travel" | "career" | "adventure" | "skills" | "personal";
 
@@ -25,12 +28,22 @@ const LEGACY_CATEGORY_META: Record<LegacyCategory, { title: string; cover: Cover
   personal: { title: "Personal", cover: "blossom" },
 };
 
+interface StateContent {
+  lists: GoalList[];
+  items: BucketItem[];
+  theme: Theme;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
 function normalizeTheme(value: unknown): Theme {
   return typeof value === "string" && THEMES.has(value) ? (value as Theme) : "system";
+}
+
+function normalizeLanguage(value: unknown): Language | null {
+  return typeof value === "string" && LANGUAGES.has(value) ? (value as Language) : null;
 }
 
 function normalizeList(raw: unknown, strict: boolean): GoalList | null {
@@ -81,11 +94,11 @@ function normalizeItem(raw: unknown): BucketItem | null {
 }
 
 /**
- * Validate a v2 payload. In strict mode (backup import) the whole payload is
- * rejected if anything is invalid; in lenient mode (local load) bad entries are
- * dropped so one corrupt record cannot take the rest down.
+ * Shared list/item validation for the v1-and-later content shape. In strict
+ * mode (backup import) any invalid entry rejects the whole payload; in lenient
+ * mode (local load) bad entries are dropped individually.
  */
-function normalizeStateV2(raw: Record<string, unknown>, strict: boolean): PersistedState | null {
+function normalizeContent(raw: Record<string, unknown>, strict: boolean): StateContent | null {
   if (!Array.isArray(raw.lists) || !Array.isArray(raw.items)) return null;
 
   const lists: GoalList[] = [];
@@ -120,7 +133,40 @@ function normalizeStateV2(raw: Record<string, unknown>, strict: boolean): Persis
     items.push(item);
   }
 
-  return { version: 2, lists, items, theme: normalizeTheme(raw.theme) };
+  return { lists, items, theme: normalizeTheme(raw.theme) };
+}
+
+function buildState(content: StateContent, language: Language): PersistedState {
+  return {
+    version: 3,
+    lists: content.lists,
+    items: content.items,
+    theme: content.theme,
+    language,
+  };
+}
+
+/** v3 carries an explicit language; strict backup import requires it. */
+function normalizeStateV3(
+  raw: Record<string, unknown>,
+  strict: boolean,
+  fallbackLanguage: Language,
+): PersistedState | null {
+  const content = normalizeContent(raw, strict);
+  if (!content) return null;
+  const language = normalizeLanguage(raw.language);
+  if (!language && strict) return null;
+  return buildState(content, language ?? fallbackLanguage);
+}
+
+/** v2 had no language field; it falls back to the caller-provided language. */
+function normalizeStateV2(
+  raw: Record<string, unknown>,
+  strict: boolean,
+  fallbackLanguage: Language,
+): PersistedState | null {
+  const content = normalizeContent(raw, strict);
+  return content ? buildState(content, fallbackLanguage) : null;
 }
 
 interface LegacyItem extends Omit<BucketItem, "listId"> {
@@ -156,7 +202,7 @@ function normalizeLegacyItem(raw: unknown): LegacyItem | null {
  * v1 grouped items by a fixed category. Each category that actually has items
  * becomes a list, so old data keeps its grouping and is never discarded.
  */
-function migrateV1(raw: Record<string, unknown>, strict: boolean): PersistedState | null {
+function migrateV1(raw: Record<string, unknown>, strict: boolean, fallbackLanguage: Language): PersistedState | null {
   if (!Array.isArray(raw.items)) return null;
 
   const items: BucketItem[] = [];
@@ -195,25 +241,28 @@ function migrateV1(raw: Record<string, unknown>, strict: boolean): PersistedStat
       updatedAt: latest || earliest || fallbackTimestamp,
     }));
 
-  return { version: 2, lists, items, theme: normalizeTheme(raw.theme) };
+  return buildState({ lists, items, theme: normalizeTheme(raw.theme) }, fallbackLanguage);
 }
 
 /** Lenient conversion used when loading local state. Unknown shapes become the empty state. */
-export function migrate(raw: unknown): PersistedState {
+export function migrate(raw: unknown, fallbackLanguage: Language = detectLanguage()): PersistedState {
   if (!isRecord(raw)) return EMPTY_STATE;
-  if (raw.version === 2) return normalizeStateV2(raw, false) ?? EMPTY_STATE;
-  if (raw.version === 1) return migrateV1(raw, false) ?? EMPTY_STATE;
+  if (raw.version === 3) return normalizeStateV3(raw, false, fallbackLanguage) ?? EMPTY_STATE;
+  if (raw.version === 2) return normalizeStateV2(raw, false, fallbackLanguage) ?? EMPTY_STATE;
+  if (raw.version === 1) return migrateV1(raw, false, fallbackLanguage) ?? EMPTY_STATE;
   return EMPTY_STATE;
 }
 
 /**
- * Strict parser for backup files. v2 backups must be fully valid; legacy v1
- * backups are accepted and upgraded to lists.
+ * Strict parser for backup files. A v3 backup must be fully valid (including
+ * language); valid v2/v1 backups are upgraded to v3. Backups without a language
+ * keep the current UI language as their fallback.
  */
-export function parseImportedState(raw: unknown): PersistedState | null {
+export function parseImportedState(raw: unknown, fallbackLanguage: Language = detectLanguage()): PersistedState | null {
   if (!isRecord(raw)) return null;
-  if (raw.version === 2) return normalizeStateV2(raw, true);
-  if (raw.version === 1) return migrateV1(raw, true);
+  if (raw.version === 3) return normalizeStateV3(raw, true, fallbackLanguage);
+  if (raw.version === 2) return normalizeStateV2(raw, true, fallbackLanguage);
+  if (raw.version === 1) return migrateV1(raw, true, fallbackLanguage);
   return null;
 }
 

@@ -1,13 +1,13 @@
 # BucketList — Design Document
 
-> Status: **Implemented — Revision 2** (lists replace categories, illustrated covers, visual refresh).
+> Status: **Implemented — Revision 3** (English / 中文 interface, persisted language preference, v3 schema).
 > Scope: A single-page web app for collecting the things you want to see and do inside user-defined lists, tracking progress, and celebrating completions. Client-side only — no account, backend, or database.
 
 ---
 
 ## 1. Overview
 
-**BucketList** helps a single user capture dreams and goals, group them into named lists (e.g. “豆瓣电影 250”, “Places to visit”, “Books to read”), track completion, and celebrate progress. It is a React single-page application with local persistence.
+**BucketList** helps a single user capture dreams and goals, group them into named lists (e.g. “豆瓣电影 250”, “Places to visit”, “Books to read”), track completion, and celebrate progress. It is a React single-page application with local persistence, available in English and Simplified Chinese.
 
 **Core value proposition:** _“Turn big dreams into a living checklist you actually finish.”_
 
@@ -18,10 +18,11 @@
 - Clarity at a glance: overview cards show each list's item count and completion percentage derived from its items; the hero shows overall progress.
 - Motivation: reward completion with satisfying visual feedback.
 - Works offline: all artwork is bundled, state persists locally.
+- Bilingual interface: English and 简体中文, switchable at any time; the language preference persists with state.
 - Visually rich but calm: illustrated hero, cover art for lists, soft glass surfaces, warm light palette and deep dark palette.
 - Accessible and responsive (mobile-first → desktop grid).
 
-### Non-Goals (v1/v2)
+### Non-Goals (v1–v3)
 
 - Multi-user collaboration, social sharing, or accounts.
 - Server-side sync / cloud database.
@@ -32,28 +33,30 @@
 
 ## 2. Tech Stack
 
-| Concern            | Choice                                                        |
-| ------------------ | ------------------------------------------------------------- |
-| Framework          | **React 18** (function components + hooks)                    |
-| Build tool         | **Vite**                                                      |
-| Language           | **TypeScript** (strict mode)                                  |
-| Styling            | **Tailwind CSS** (utility-first, dark mode via `class`)       |
-| Icons              | `lucide-react`                                                |
-| Artwork            | Hand-authored local SVG files in `src/assets/` (offline-safe) |
-| State management   | `useReducer` + Context                                        |
-| Persistence        | `localStorage`, schema version 2, v1 migration, JSON backups  |
-| Testing            | Vitest + React Testing Library                                |
-| Linting/formatting | ESLint + Prettier                                             |
+| Concern              | Choice                                                                                         |
+| -------------------- | ---------------------------------------------------------------------------------------------- |
+| Framework            | **React 18** (function components + hooks)                                                     |
+| Build tool           | **Vite**                                                                                       |
+| Language             | **TypeScript** (strict mode)                                                                   |
+| Styling              | **Tailwind CSS** (utility-first, dark mode via `class`)                                        |
+| Icons                | `lucide-react`                                                                                 |
+| Artwork              | Hand-authored local SVG files in `src/assets/` (offline-safe)                                  |
+| Internationalization | Small typed dictionary in `src/i18n/` (no runtime dependency); `Intl.DateTimeFormat` for dates |
+| State management     | `useReducer` + Context                                                                         |
+| Persistence          | `localStorage`, schema version 3, v1/v2 migration, JSON backups                                |
+| Testing              | Vitest + React Testing Library                                                                 |
+| Linting/formatting   | ESLint + Prettier                                                                              |
 
 ---
 
-## 3. Data Model (v2)
+## 3. Data Model (v3)
 
 ```ts
 // src/types.ts
 
 export type Priority = "low" | "medium" | "high";
 export type Theme = "light" | "dark" | "system";
+export type Language = "en" | "zh";
 export type CoverId = "aurora" | "sunrise" | "lagoon" | "forest" | "blossom" | "cosmos";
 
 export interface GoalList {
@@ -113,23 +116,24 @@ export interface FilterState {
 }
 
 export interface PersistedState {
-  version: 2;
+  version: 3;
   lists: GoalList[];
   items: BucketItem[];
   theme: Theme;
+  language: Language; // "en" | "zh"
 }
 ```
 
 ### Built-in covers
 
-| id        | Label   | Scene                             |
-| --------- | ------- | --------------------------------- |
-| `aurora`  | Aurora  | Northern lights over snowy peaks  |
-| `sunrise` | Sunrise | Warm sun over layered hills       |
-| `lagoon`  | Lagoon  | Turquoise sea with a sailboat     |
-| `forest`  | Forest  | Misty pine forest with light rays |
-| `blossom` | Blossom | Pink dawn and cherry branches     |
-| `cosmos`  | Cosmos  | Nebula, ringed planet and stars   |
+| id        | Label (EN / 中文) | Scene                             |
+| --------- | ----------------- | --------------------------------- |
+| `aurora`  | Aurora / 极光     | Northern lights over snowy peaks  |
+| `sunrise` | Sunrise / 日出    | Warm sun over layered hills       |
+| `lagoon`  | Lagoon / 泻湖     | Turquoise sea with a sailboat     |
+| `forest`  | Forest / 森林     | Misty pine forest with light rays |
+| `blossom` | Blossom / 花语    | Pink dawn and cherry branches     |
+| `cosmos`  | Cosmos / 星空     | Nebula, ringed planet and stars   |
 
 `DEFAULT_COVER_ID = "aurora"`. The hero uses its own `src/assets/hero.svg` (hot-air balloons at dusk).
 
@@ -138,9 +142,10 @@ export interface PersistedState {
 ### Migration & compatibility
 
 - **v1 → v2**: v1 items carried a fixed `category`. On load, each category that actually has items becomes a list with the same title and a mapped cover (`travel → lagoon`, `career → cosmos`, `adventure → forest`, `skills → sunrise`, `personal → blossom`). Items get `listId: "legacy-<category>"` and lose `category`. Categories with no items produce no lists.
-- **Storage key**: v2 state is saved under `bucketlist:state`. If that key is missing, the app reads the legacy `bucketlist:v1` key, migrates it in memory, and leaves the old key untouched while the next save writes v2.
-- **Backups**: exported backups are `{ version: 2, lists, items, theme }`. Import accepts v2 strictly (any malformed list/item, unknown cover, duplicate id or orphan item rejects the whole file) and accepts valid v1 backups by migrating them to lists.
-- **Lenient local load**: malformed entries in stored v2 state are dropped individually instead of wiping everything; unknown covers fall back to `aurora`, unknown themes to `system`.
+- **v2 → v3**: v3 adds `language: "en" | "zh"` to the persisted state. A stored v2 state (no language field) is validated as before and upgraded to v3; its language defaults to the browser language (`navigator.languages[0]` starting with `zh` → `zh`, otherwise `en`).
+- **Storage key**: v3 state is saved under `bucketlist:state` (the same key v2 used, so existing data upgrades in place). If that key is missing, the app reads the legacy `bucketlist:v1` key, migrates it in memory, and leaves the old key untouched while the next save writes v3.
+- **Backups**: exported backups are `{ version: 3, lists, items, theme, language }`. Import accepts v3 strictly (including a valid language; any malformed list/item, unknown cover, duplicate id or orphan item rejects the whole file). Valid v2 and v1 backups are upgraded to v3; since they have no language, the **current UI language** is kept as the fallback instead of being reset.
+- **Lenient local load**: malformed entries in stored v3/v2 state are dropped individually instead of wiping everything; unknown covers fall back to `aurora`, unknown themes to `system`, unknown/missing languages to the browser-detected language.
 
 ---
 
@@ -156,6 +161,7 @@ flowchart TD
     App --> Dialogs[ListDialog / AddItemDialog / ConfirmDialog]
     Header --> Hero[hero.svg]
     Header --> DataActions
+    Header --> LanguageToggle
     Header --> ThemeToggle
     Header --> ProgressSummary
     ProgressSummary --> ProgressRing
@@ -165,6 +171,7 @@ flowchart TD
     App --> Provider[BucketListProvider]
     Provider --> Reducer[useReducer store]
     Reducer --> Storage[(localStorage)]
+    App --> I18n[useI18n · typed en/zh dictionaries]
 ```
 
 ### Folder structure
@@ -181,19 +188,23 @@ BucketList/
 └─ src/
    ├─ main.tsx
    ├─ App.tsx                  # overview ↔ list detail, dialogs, announcements
-   ├─ types.ts                 # GoalList, BucketItem, drafts, PersistedState v2
+   ├─ types.ts                 # GoalList, BucketItem, drafts, PersistedState v3, Language
+   ├─ i18n/
+   │  ├─ translations.ts       # typed en/zh dictionaries, translate()
+   │  ├─ useI18n.ts            # language, t(), formatCount(), setLanguage
+   │  └─ detectLanguage.ts     # browser-language default
    ├─ assets/
    │  ├─ hero.svg              # hero illustration
    │  └─ covers/               # aurora, sunrise, lagoon, forest, blossom, cosmos
    ├─ constants/
    │  ├─ covers.ts             # COVERS, isCoverId, getCover
-   │  └─ priorities.ts         # priority labels, badges, rank
+   │  └─ priorities.ts         # priority label keys, badges, rank
    ├─ store/
    │  ├─ BucketListContext.tsx # provider, debounced save, pagehide flush, storageError
    │  ├─ context.ts
-   │  ├─ reducer.ts            # item + list actions
+   │  ├─ reducer.ts            # item + list + language actions
    │  ├─ selectors.ts          # visible items, stats, per-list summaries
-   │  ├─ storage.ts            # v2 validation, v1 migration, load/save/backup
+   │  ├─ storage.ts            # v3 validation, v2/v1 migration, load/save/backup
    │  └─ persistence.ts        # navigator.storage.persist()/persisted() wrapper
    ├─ hooks/
    │  ├─ useBucketList.ts
@@ -216,9 +227,10 @@ BucketList/
    │  ├─ ConfirmDialog.tsx
    │  ├─ DataActions.tsx       # JSON export / import
    │  ├─ StorageStatus.tsx     # persistent storage + save-failure status
+   │  ├─ LanguageToggle.tsx    # English ↔ 中文 switch in the hero
    │  └─ ThemeToggle.tsx
    ├─ utils/
-   │  ├─ dates.ts
+   │  ├─ dates.ts              # locale-aware date formatting
    │  └─ ids.ts
    └─ styles/index.css
 ```
@@ -240,9 +252,10 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 | `UPDATE_ITEM`     | `{ id, patch }`  | Edits fields (including moving to another existing list via `listId`), refreshes `updatedAt` |
 | `DELETE_ITEM`     | `{ id }`         | Removes the item                                                                             |
 | `TOGGLE_COMPLETE` | `{ id }`         | Flips `completed`, sets/clears `completedAt`                                                 |
-| `IMPORT_STATE`    | `PersistedState` | Replaces all lists, items and theme (used by import after confirmation)                      |
-| `RESET`           | —                | Clears all lists and items, keeps theme                                                      |
+| `IMPORT_STATE`    | `PersistedState` | Replaces all lists, items, theme and language (used by import after confirmation)            |
+| `RESET`           | —                | Clears all lists and items, keeps theme and language                                         |
 | `SET_THEME`       | `{ theme }`      | Updates theme preference                                                                     |
+| `SET_LANGUAGE`    | `{ language }`   | Updates the UI language preference (`"en"` / `"zh"`); persisted like theme                   |
 
 ### Derived selectors (`selectors.ts`)
 
@@ -252,11 +265,12 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 
 ### Persistence & data safety
 
-- On mount: `loadState()` reads `bucketlist:state`; if missing, reads legacy `bucketlist:v1`; parses/migrates and falls back to the empty state on failures.
+- On mount: `loadState()` reads `bucketlist:state`; if missing, reads legacy `bucketlist:v1`; parses/migrates (v2/v1 → v3) and falls back to the empty state on failures. A fresh state's language is detected from the browser (`zh` → 中文, otherwise English).
 - On state change: debounced `saveState()` (150 ms). Returns success/failure; the provider tracks `storageError` and shows a warning telling the user to export a backup when saving fails.
 - On `pagehide` / tab hidden: pending debounced write is flushed immediately.
 - Persistent storage: `usePersistentStorage` checks `navigator.storage.persisted()` and, if not already persistent, calls `navigator.storage.persist()`. The request is best-effort: Chrome decides silently from site engagement and often declines on a fresh or local origin; denial and lack of support are normal outcomes and stay silent in the UI. `StorageStatus` shows only a small confirmation when storage is persisted, and a prominent warning when `localStorage` writes actually fail (`storageError`).
-- Only `{ version, lists, items, theme }` is persisted; filters stay ephemeral.
+- Language preference is state: switching re-renders all UI copy immediately, updates `<html lang>`, and is saved with the rest of the state (and included in backups). Loading a v3 backup adopts the backup's language; loading a v1/v2 backup keeps the current UI language.
+- Only `{ version, lists, items, theme, language }` is persisted; filters stay ephemeral.
 
 ---
 
@@ -265,7 +279,7 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 | Component            | Responsibility                                                                                               | Key props / state                                                  |
 | -------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | `App`                | View switching between overview and list detail; dialogs; announcements                                      | —                                                                  |
-| `Header`             | Hero artwork, brand, export/import & theme controls, overall progress                                        | `onAnnounce`, `onImported`                                         |
+| `Header`             | Hero artwork, brand, export/import, language & theme controls, overall progress                              | `onAnnounce`, `onImported`                                         |
 | `ProgressSummary`    | Glass card: overall ring, percent, completed/total, list count                                               | — (reads context)                                                  |
 | `ProgressRing`       | SVG circular progress, `brand` or `inverse` tone                                                             | `percent`, `size`, `strokeWidth`, `tone`                           |
 | `ListsOverview`      | “Your lists” heading, summary counts, New list CTA, card grid or empty state                                 | `lists`, `items`, callbacks                                        |
@@ -282,6 +296,7 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 | `DataActions`        | Export JSON backup / import with strict validation and confirmation                                          | `onAnnounce`, `onImported`                                         |
 | `StorageStatus`      | Small confirmation when storage is persisted; save-failure alert (declined/unsupported requests stay silent) | — (reads context)                                                  |
 | `ThemeToggle`        | Cycles light → dark → system                                                                                 | —                                                                  |
+| `LanguageToggle`     | Switches English ↔ 中文, shows the current language (`EN` / `中文`)                                          | — (reads context)                                                  |
 
 **Card interactions:** complete checkbox (optimistic instant + confetti unless reduced motion), hover/focus reveals edit/delete on items; list cards are opened by clicking anywhere on the card, with edit/delete icon buttons overlaid on the cover.
 
@@ -296,7 +311,7 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 - **Background:** warm paper `#f5f2ec` in light mode, deep navy `#070b17` in dark mode, with three fixed soft gradient blobs (indigo, amber/fuchsia, sky) blurred behind the content.
 - **Surfaces:** `rounded-3xl`/`rounded-[2rem]` cards with `bg-white/70–85` + `backdrop-blur`, subtle borders and layered soft shadows; dark mode uses `white/5–10` glass and `slate-900/70`.
 - **Primary action gradient:** indigo-600 → violet-600 (progress bars add fuchsia), white text, rounded-full buttons.
-- **Typography:** serif display (`font-serif`) for hero headline, section titles, list titles and dialog titles; Inter/Segoe/system sans for UI text. Hero italic accent in amber.
+- **Typography:** serif display (`font-serif`) for hero headline, section titles, list titles and dialog titles; Inter/Segoe/system sans for UI text, falling back to system CJK fonts for Chinese. Hero italic accent in amber. Dates use `Intl.DateTimeFormat` (`en-US` / `zh-CN`).
 - **Motion:** gentle card entrance (`card-in`), card lift on hover, cover image slow zoom on hover, progress width/ring transitions; all disabled under `prefers-reduced-motion`.
 
 ### 7.2 Layout
@@ -306,7 +321,7 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │  [hero illustration: dusk sky, balloons, mountains, lake]   │
-│  ◈ BUCKETLIST                          [⬇] [⬆] [theme]     │
+│  ◈ BUCKETLIST                    [⬇] [⬆] [EN] [theme]     │
 │  Turn big dreams into a plan.    ┌───────────────────────┐  │
 │  Gather the things …             │ ◯ 33% OVERALL PROGRESS│  │
 │                                  │ 3 of 9 items done     │  │
@@ -357,13 +372,14 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 - **Add item flow**: `AddItemDialog` with title (required), description, list select (defaults to the open list), target date, priority. Enter submits; Esc/overlay closes; focus trapped; title autofocused.
 - **Complete flow:** checkbox triggers subtle check animation + confetti burst (respects `prefers-reduced-motion`); progress ring/bars update.
 - **Delete flows:** item delete asks confirmation; list delete asks confirmation and states how many items will be deleted with it.
+- **Language switch:** the globe toggle in the hero flips every label, dialog, validation message, announcement and date format between English and 中文 instantly; the choice is persisted and `document.documentElement.lang` becomes `en` or `zh-CN`.
 - **Empty states:** no lists → “Start your first list” panel with idea chips (“豆瓣电影 250”, “Places to visit”, “Books to read”) and Create CTA; empty list → “This list is waiting for its first item”; no filter matches → “No items match your filters” + Clear filters.
 
 ### 7.4 Responsive & accessibility
 
 - Mobile-first breakpoints `sm 640`, `md 768`, `lg 1024`, `xl 1280`; container `max-w-6xl`.
 - Keyboard: all controls reachable; visible focus rings; dialogs set `aria-modal`, trap focus and restore focus; card actions and checkboxes have descriptive `aria-label`s; progress bars expose `role="progressbar"` with `aria-valuenow`; list covers have empty `alt` (decorative) while titles carry meaning.
-- Screen readers: `aria-live="polite"` status region announces add/update/move/delete/open/import/export messages; progress summaries are live regions.
+- Screen readers: `aria-live="polite"` status region announces add/update/move/delete/open/import/export messages in the active language; progress summaries are live regions; `<html lang>` follows the selected language (`en` / `zh-CN`).
 - Contrast ≥ 4.5:1 for body text; priority/completed states always have text labels, not colour alone.
 - `prefers-reduced-motion` disables card animation, confetti, transforms and progress transitions.
 
@@ -376,16 +392,17 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 3. **Add items inside a list:** open card → “Add your first item” → fill title/priority/date/notes → item appears in list grid; list banner progress updates.
 4. **Check progress from outside:** tick items complete inside the list → go back via “All lists” → list card shows `completed of total done · percent` and the progress bar; hero shows overall percent and totals across lists.
 5. **Organize:** search / status / sort inside a list; edit an item and move it to another list; edit a list's name/description/cover; delete item/list with confirmation.
-6. **Return visit:** state rehydrates from `localStorage` (or migrates v1 data); theme restored; overview shows all lists.
-7. **Backup / restore:** header download exports v2 JSON; upload validates and asks for confirmation before replacing data; v1 backups are upgraded on import.
+6. **Return visit:** state rehydrates from `localStorage` (or migrates v1/v2 data); theme and language restored; overview shows all lists.
+7. **Backup / restore:** header download exports v3 JSON; upload validates and asks for confirmation before replacing data; v1/v2 backups are upgraded on import.
+8. **Language:** click EN / 中文 in the hero → all UI copy, dates, validation messages and screen-reader labels switch immediately → reload restores the same language from persisted state → a v3 backup carries the language to another browser.
 
 ---
 
 ## 9. Testing Strategy
 
-- **Unit (Vitest):** `reducer.ts` (item + list actions, cascade delete, moves, reset), `selectors.ts` (filter/sort/stats/per-list stats), `storage.ts` (v2 validation, v1→v2 migration, legacy key loading, strict backup parsing, serialization), `persistence.ts` (unsupported/granted/denied/exception paths).
+- **Unit (Vitest):** `reducer.ts` (item + list + language actions, cascade delete, moves, reset), `selectors.ts` (filter/sort/stats/per-list stats), `storage.ts` (v3 validation, v2/v1 migration, legacy key loading, strict backup parsing, serialization), `persistence.ts` (unsupported/granted/denied/exception paths), `i18n/translations.test.ts` (every key present in both languages, matching placeholders, interpolation), `utils/dates.test.ts` (localized date formats).
 - **Component (React Testing Library):** `AddItemDialog` validation/prefill/list selection, `ListDialog` validation/cover selection/edit prefill, `ItemCard` rendering/callbacks, `DataActions` import rejection/confirmation/cancel/export/legacy upgrade, `StorageStatus` (confirmation when persisted, silent on declined/unsupported requests, save-failure alert).
-- **Integration:** `App.test.tsx` creates a list, adds two items, completes one, returns to the overview and asserts the list card and overall progress are computed from the items.
+- **Integration:** `App.test.tsx` creates a list, adds two items, completes one, returns to the overview and asserts the list card and overall progress are computed from the items; a second test switches the UI to Chinese and back, checking translated copy and `<html lang>`.
 - **Visual/manual:** light/dark, desktop/mobile widths, seeded overview and list detail (rendered via headless Chrome during development).
 
 ---
@@ -407,3 +424,4 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 - Filter/search/sort preferences are **not** persisted — lists open showing everything.
 - Custom categories are gone; **user-defined lists** replace them, with per-list covers and item-derived progress shown both inside and outside the list.
 - Covers use bundled SVG artwork instead of remote images so the app stays fully offline and needs no image hosting.
+- **English and 中文** are the supported languages. The UI is auto-detected from the browser on first visit, can be switched any time from the hero, is stored in `PersistedState.language`, and travels with v3 backups. All copy lives in the typed dictionary in `src/i18n/translations.ts`; adding another language means adding a dictionary entry and a `Language` union member.

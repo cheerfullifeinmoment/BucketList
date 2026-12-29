@@ -4,21 +4,22 @@ import cosmos from "../assets/covers/cosmos.svg";
 import forest from "../assets/covers/forest.svg";
 import lagoon from "../assets/covers/lagoon.svg";
 import sunrise from "../assets/covers/sunrise.svg";
+import type { TranslationKey } from "../i18n/translations";
 import type { CoverId } from "../types";
 
 export interface CoverOption {
   id: CoverId;
-  label: string;
   src: string;
+  labelKey: TranslationKey;
 }
 
 export const COVERS: CoverOption[] = [
-  { id: "aurora", label: "Aurora", src: aurora },
-  { id: "sunrise", label: "Sunrise", src: sunrise },
-  { id: "lagoon", label: "Lagoon", src: lagoon },
-  { id: "forest", label: "Forest", src: forest },
-  { id: "blossom", label: "Blossom", src: blossom },
-  { id: "cosmos", label: "Cosmos", src: cosmos },
+  { id: "aurora", labelKey: "cover.aurora", src: aurora },
+  { id: "sunrise", labelKey: "cover.sunrise", src: sunrise },
+  { id: "lagoon", labelKey: "cover.lagoon", src: lagoon },
+  { id: "forest", labelKey: "cover.forest", src: forest },
+  { id: "blossom", labelKey: "cover.blossom", src: blossom },
+  { id: "cosmos", labelKey: "cover.cosmos", src: cosmos },
 ];
 
 export const DEFAULT_COVER_ID: CoverId = "aurora";

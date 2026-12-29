@@ -6,6 +6,7 @@ import App from "./App";
 beforeEach(() => {
   window.localStorage.clear();
   document.documentElement.classList.remove("dark");
+  document.documentElement.lang = "en";
 });
 
 describe("App list workflow", () => {
@@ -54,5 +55,33 @@ describe("App list workflow", () => {
     expect(screen.getByText("1 of 2 done")).toBeInTheDocument();
     expect(screen.getByText("2 items")).toBeInTheDocument();
     expect(screen.getByText("1 of 2 items done · 1 list")).toBeInTheDocument();
+  });
+});
+
+describe("App language switching", () => {
+  it("switches all UI copy between English and Chinese and syncs <html lang>", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(screen.getByRole("heading", { name: /your lists/i })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("en");
+
+    await user.click(screen.getByRole("button", { name: "Switch language to Chinese" }));
+
+    expect(await screen.findByRole("heading", { name: "我的列表" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /创建第一个列表/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "切换为英文" })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("zh-CN");
+
+    await user.click(screen.getByRole("button", { name: "创建第一个列表" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByLabelText("列表名称")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "创建列表" })).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "取消" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "切换为英文" }));
+    expect(await screen.findByRole("heading", { name: /your lists/i })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("en");
   });
 });

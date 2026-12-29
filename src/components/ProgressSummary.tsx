@@ -1,9 +1,18 @@
 import { useBucketList } from "../hooks/useBucketList";
+import { useI18n } from "../i18n/useI18n";
 import { ProgressRing } from "./ProgressRing";
 
 export function ProgressSummary() {
   const { stats, lists } = useBucketList();
+  const { t, formatCount } = useI18n();
   const hasItems = stats.total > 0;
+  const summary = hasItems
+    ? t(stats.total === 1 ? "progress.summary.one" : "progress.summary.other", {
+        completed: stats.completed,
+        total: stats.total,
+        lists: formatCount("list", lists.length),
+      })
+    : t("progress.empty");
 
   return (
     <div
@@ -12,13 +21,9 @@ export function ProgressSummary() {
     >
       <ProgressRing percent={stats.percent} size={72} strokeWidth={7} tone="inverse" />
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/65">Overall progress</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/65">{t("progress.overall")}</p>
         <p className="mt-0.5 text-3xl font-semibold tracking-tight text-white">{stats.percent}%</p>
-        <p className="text-xs text-white/75">
-          {hasItems
-            ? `${stats.completed} of ${stats.total} items done · ${lists.length} ${lists.length === 1 ? "list" : "lists"}`
-            : "No items yet — create a list to begin"}
-        </p>
+        <p className="text-xs text-white/75">{summary}</p>
       </div>
     </div>
   );

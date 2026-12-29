@@ -1,6 +1,8 @@
 import { Sparkles } from "lucide-react";
 import heroImage from "../assets/hero.svg";
+import { useI18n } from "../i18n/useI18n";
 import { DataActions } from "./DataActions";
+import { LanguageToggle } from "./LanguageToggle";
 import { ProgressSummary } from "./ProgressSummary";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -10,6 +12,8 @@ interface HeaderProps {
 }
 
 export function Header({ onAnnounce, onImported }: HeaderProps) {
+  const { language, t } = useI18n();
+
   return (
     <header className="relative overflow-hidden rounded-[2rem] border border-white/10 shadow-[0_30px_80px_-40px_rgba(30,27,75,0.85)] sm:rounded-[2.5rem]">
       <img src={heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -27,6 +31,7 @@ export function Header({ onAnnounce, onImported }: HeaderProps) {
           </span>
           <div className="flex items-center gap-2">
             <DataActions onAnnounce={onAnnounce} onImported={onImported} />
+            <LanguageToggle />
             <ThemeToggle />
           </div>
         </div>
@@ -34,11 +39,11 @@ export function Header({ onAnnounce, onImported }: HeaderProps) {
         <div className="flex flex-col gap-7 md:flex-row md:items-end md:justify-between">
           <div className="max-w-xl">
             <h1 className="font-serif text-4xl font-semibold leading-[1.05] tracking-tight text-white sm:text-5xl lg:text-6xl">
-              Turn big dreams <span className="italic text-amber-200">into a plan.</span>
+              {t("header.titleLead")}
+              {language === "en" ? " " : ""}
+              <span className="whitespace-nowrap italic text-amber-200">{t("header.titleAccent")}</span>
             </h1>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-white/80 sm:text-base">
-              Gather the things you want to see and do, group them into lists, and watch every small step add up.
-            </p>
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-white/80 sm:text-base">{t("header.tagline")}</p>
           </div>
           <ProgressSummary />
         </div>

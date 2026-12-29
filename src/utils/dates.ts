@@ -1,11 +1,20 @@
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-});
+import type { Language } from "../types";
 
-export function formatDate(isoDate: string): string {
+const dateFormatters: Record<Language, Intl.DateTimeFormat> = {
+  en: new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }),
+  zh: new Intl.DateTimeFormat("zh-CN", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  }),
+};
+
+export function formatDate(isoDate: string, language: Language = "en"): string {
   const date = new Date(`${isoDate}T00:00:00`);
   if (Number.isNaN(date.getTime())) return isoDate;
-  return dateFormatter.format(date);
+  return dateFormatters[language].format(date);
 }

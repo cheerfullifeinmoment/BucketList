@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { PRIORITIES, PRIORITY_LABELS } from "../constants/priorities";
+import { PRIORITIES, PRIORITY_LABEL_KEYS } from "../constants/priorities";
+import { useI18n } from "../i18n/useI18n";
 import type { BucketItem, ItemDraft, Priority } from "../types";
 
 interface ListOption {
@@ -42,6 +43,7 @@ export function AddItemDialog({
   onClose,
   onSubmit,
 }: AddItemDialogProps) {
+  const { t } = useI18n();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [listId, setListId] = useState("");
@@ -114,10 +116,10 @@ export function AddItemDialog({
     const trimmedDescription = description.trim();
     const nextErrors: FormErrors = {};
 
-    if (!trimmedTitle) nextErrors.title = "Title is required.";
-    else if (trimmedTitle.length > 80) nextErrors.title = "Title must be 80 characters or fewer.";
-    if (trimmedDescription.length > 280) nextErrors.description = "Description must be 280 characters or fewer.";
-    if (!lists.some((list) => list.id === listId)) nextErrors.listId = "Choose a list.";
+    if (!trimmedTitle) nextErrors.title = t("itemDialog.titleRequired");
+    else if (trimmedTitle.length > 80) nextErrors.title = t("itemDialog.titleTooLong");
+    if (trimmedDescription.length > 280) nextErrors.description = t("itemDialog.descriptionTooLong");
+    if (!lists.some((list) => list.id === listId)) nextErrors.listId = t("itemDialog.listRequired");
 
     setErrors(nextErrors);
     if (nextErrors.title || nextErrors.description || nextErrors.listId) return;
@@ -148,18 +150,16 @@ export function AddItemDialog({
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 id="item-dialog-title" className="font-serif text-2xl font-semibold text-slate-900 dark:text-white">
-              {mode === "edit" ? "Edit item" : "Add an item"}
+              {mode === "edit" ? t("itemDialog.editTitle") : t("itemDialog.addTitle")}
             </h2>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              {mode === "edit"
-                ? "Update the details or move it to another list."
-                : "Capture something worth remembering."}
+              {mode === "edit" ? t("itemDialog.editSubtitle") : t("itemDialog.addSubtitle")}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close dialog"
+            aria-label={t("common.closeDialog")}
             className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -169,7 +169,7 @@ export function AddItemDialog({
         <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
           <div>
             <label htmlFor="item-title" className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-              Title
+              {t("itemDialog.titleLabel")}
             </label>
             <input
               ref={titleRef}
@@ -179,7 +179,7 @@ export function AddItemDialog({
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               maxLength={80}
-              placeholder="e.g. See the northern lights"
+              placeholder={t("itemDialog.titlePlaceholder")}
               aria-invalid={Boolean(errors.title)}
               aria-describedby={errors.title ? "item-title-error" : undefined}
               className={inputClass(Boolean(errors.title))}
@@ -193,7 +193,7 @@ export function AddItemDialog({
 
           <div>
             <label htmlFor="item-description" className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-              Description <span className="font-normal text-slate-400">(optional)</span>
+              {t("itemDialog.descriptionLabel")}
             </label>
             <textarea
               id="item-description"
@@ -202,7 +202,7 @@ export function AddItemDialog({
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               maxLength={280}
-              placeholder="Why does this matter to you?"
+              placeholder={t("itemDialog.descriptionPlaceholder")}
               aria-invalid={Boolean(errors.description)}
               aria-describedby={errors.description ? "item-description-error" : undefined}
               className={inputClass(Boolean(errors.description))}
@@ -218,7 +218,7 @@ export function AddItemDialog({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="item-list" className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-                List
+                {t("itemDialog.listLabel")}
               </label>
               <select
                 id="item-list"
@@ -246,7 +246,7 @@ export function AddItemDialog({
                 htmlFor="item-target-date"
                 className="block text-sm font-medium text-slate-700 dark:text-slate-200"
               >
-                Target date <span className="font-normal text-slate-400">(optional)</span>
+                {t("itemDialog.targetDateLabel")}
               </label>
               <input
                 id="item-target-date"
@@ -261,7 +261,7 @@ export function AddItemDialog({
 
           <div>
             <span id="priority-label" className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-              Priority
+              {t("itemDialog.priorityLabel")}
             </span>
             <div
               role="radiogroup"
@@ -282,7 +282,7 @@ export function AddItemDialog({
                       : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white",
                   ].join(" ")}
                 >
-                  {PRIORITY_LABELS[value]}
+                  {t(PRIORITY_LABEL_KEYS[value])}
                 </button>
               ))}
             </div>
@@ -294,13 +294,13 @@ export function AddItemDialog({
               onClick={onClose}
               className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              Cancel
+              {t("common.cancel")}
             </button>
             <button
               type="submit"
               className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
             >
-              {mode === "edit" ? "Save changes" : "Add item"}
+              {mode === "edit" ? t("itemDialog.submitEdit") : t("itemDialog.submitAdd")}
             </button>
           </div>
         </form>

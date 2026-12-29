@@ -1,5 +1,6 @@
 import { ListChecks, Pencil, Trash2 } from "lucide-react";
 import { getCover } from "../constants/covers";
+import { useI18n } from "../i18n/useI18n";
 import type { BucketStats } from "../store/selectors";
 import type { GoalList } from "../types";
 
@@ -12,7 +13,10 @@ interface ListCardProps {
 }
 
 export function ListCard({ list, stats, onOpen, onEdit, onDelete }: ListCardProps) {
+  const { t, formatCount } = useI18n();
   const cover = getCover(list.cover);
+  const progressText =
+    stats.total === 0 ? t("list.noItems") : t("progress.counts", { completed: stats.completed, total: stats.total });
 
   return (
     <article className="group relative overflow-hidden rounded-3xl border border-slate-200/70 bg-white/85 shadow-[0_10px_40px_-24px_rgba(15,23,42,0.35)] backdrop-blur transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_60px_-28px_rgba(15,23,42,0.5)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:border-white/10 dark:bg-slate-900/70 dark:shadow-black/40">
@@ -28,7 +32,7 @@ export function ListCard({ list, stats, onOpen, onEdit, onDelete }: ListCardProp
         />
         <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/35 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur">
           <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
-          {stats.total} {stats.total === 1 ? "item" : "items"}
+          {formatCount("item", stats.total)}
         </span>
         <div className="absolute bottom-4 left-5 right-5">
           <h3 className="break-words font-serif text-xl font-semibold tracking-tight text-white drop-shadow-sm sm:text-2xl">
@@ -40,13 +44,13 @@ export function ListCard({ list, stats, onOpen, onEdit, onDelete }: ListCardProp
 
       <div className="space-y-2.5 p-5">
         <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
-          <span>{stats.total === 0 ? "No items yet" : `${stats.completed} of ${stats.total} done`}</span>
+          <span>{progressText}</span>
           <span className="font-semibold text-slate-700 dark:text-slate-200">{stats.percent}%</span>
         </div>
         <div
           className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"
           role="progressbar"
-          aria-label={`"${list.title}" progress`}
+          aria-label={t("list.progressAria", { title: list.title })}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={stats.percent}
@@ -61,7 +65,7 @@ export function ListCard({ list, stats, onOpen, onEdit, onDelete }: ListCardProp
       <button
         type="button"
         onClick={() => onOpen(list)}
-        aria-label={`Open list "${list.title}"`}
+        aria-label={t("list.openAria", { title: list.title })}
         className="absolute inset-0 z-10 rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
       />
 
@@ -69,8 +73,8 @@ export function ListCard({ list, stats, onOpen, onEdit, onDelete }: ListCardProp
         <button
           type="button"
           onClick={() => onEdit(list)}
-          aria-label={`Edit list "${list.title}"`}
-          title="Edit list"
+          aria-label={t("list.editAria", { title: list.title })}
+          title={t("list.edit")}
           className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-slate-950/35 text-white backdrop-blur transition hover:bg-slate-950/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
         >
           <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
@@ -78,8 +82,8 @@ export function ListCard({ list, stats, onOpen, onEdit, onDelete }: ListCardProp
         <button
           type="button"
           onClick={() => onDelete(list)}
-          aria-label={`Delete list "${list.title}"`}
-          title="Delete list"
+          aria-label={t("list.deleteAria", { title: list.title })}
+          title={t("list.delete")}
           className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-slate-950/35 text-white backdrop-blur transition hover:bg-rose-600/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
         >
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

@@ -1,3 +1,5 @@
+import type { TranslationKey } from "../i18n/translations";
+import { useI18n } from "../i18n/useI18n";
 import type { SortKey, StatusFilter } from "../types";
 
 interface StatusSortControlsProps {
@@ -7,27 +9,29 @@ interface StatusSortControlsProps {
   onSortChange: (sort: SortKey) => void;
 }
 
-const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "active", label: "Active" },
-  { value: "completed", label: "Completed" },
+const STATUS_OPTIONS: { value: StatusFilter; labelKey: TranslationKey }[] = [
+  { value: "all", labelKey: "status.all" },
+  { value: "active", labelKey: "status.active" },
+  { value: "completed", labelKey: "status.completed" },
 ];
 
-const SORT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: "newest", label: "Newest first" },
-  { value: "oldest", label: "Oldest first" },
-  { value: "targetDate", label: "Target date" },
-  { value: "priority", label: "Priority" },
-  { value: "title", label: "Title A–Z" },
+const SORT_OPTIONS: { value: SortKey; labelKey: TranslationKey }[] = [
+  { value: "newest", labelKey: "sort.newest" },
+  { value: "oldest", labelKey: "sort.oldest" },
+  { value: "targetDate", labelKey: "sort.targetDate" },
+  { value: "priority", labelKey: "sort.priority" },
+  { value: "title", labelKey: "sort.title" },
 ];
 
 export function StatusSortControls({ status, sort, onStatusChange, onSortChange }: StatusSortControlsProps) {
+  const { t } = useI18n();
+
   return (
     <div className="flex flex-wrap items-center gap-2">
       <div
         className="inline-flex rounded-full border border-slate-200/80 bg-white/80 p-1 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
         role="group"
-        aria-label="Filter by status"
+        aria-label={t("status.groupAria")}
       >
         {STATUS_OPTIONS.map((option) => (
           <button
@@ -42,12 +46,12 @@ export function StatusSortControls({ status, sort, onStatusChange, onSortChange 
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white",
             ].join(" ")}
           >
-            {option.label}
+            {t(option.labelKey)}
           </button>
         ))}
       </div>
       <label className="sr-only" htmlFor="sort-select">
-        Sort by
+        {t("sort.label")}
       </label>
       <select
         id="sort-select"
@@ -57,7 +61,7 @@ export function StatusSortControls({ status, sort, onStatusChange, onSortChange 
       >
         {SORT_OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>
-            {option.label}
+            {t(option.labelKey)}
           </option>
         ))}
       </select>

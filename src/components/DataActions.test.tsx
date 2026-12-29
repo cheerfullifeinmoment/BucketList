@@ -25,8 +25,9 @@ function DataSnapshot() {
 }
 
 const existing: PersistedState = {
-  version: 2,
+  version: 3,
   theme: "light",
+  language: "en",
   lists: [
     {
       id: "list-existing",
@@ -50,8 +51,9 @@ const existing: PersistedState = {
 };
 
 const backup: PersistedState = {
-  version: 2,
+  version: 3,
   theme: "dark",
+  language: "en",
   lists: [
     {
       id: "list-imported",
@@ -236,5 +238,18 @@ describe("DataActions", () => {
     expect(clickSpy).toHaveBeenCalledOnce();
     expect(onAnnounce).toHaveBeenCalledWith("Exported 1 item in 1 list to a backup file.");
     expect(document.querySelector("a[download]")).toBeNull();
+  });
+
+  it("adopts the language carried by a v3 backup", async () => {
+    seedStorage(existing);
+    const chineseBackup: PersistedState = { ...backup, language: "zh" };
+    const { onAnnounce } = renderActions();
+    chooseFile(mockFile(JSON.stringify(chineseBackup)));
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Import" }));
+
+    expect(await screen.findByRole("button", { name: "导出 JSON 数据" })).toBeInTheDocument();
+    expect(onAnnounce).toHaveBeenCalledWith("已从备份导入 1 个条目，共 1 个列表。");
   });
 });

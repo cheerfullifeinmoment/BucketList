@@ -1,5 +1,5 @@
 import { ArrowLeft, ListChecks, Pencil, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AddItemDialog } from "./components/AddItemDialog";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { Header } from "./components/Header";
@@ -11,6 +11,7 @@ import { StorageStatus } from "./components/StorageStatus";
 import { Toolbar } from "./components/Toolbar";
 import { getCover } from "./constants/covers";
 import { useBucketList } from "./hooks/useBucketList";
+import { useI18n } from "./i18n/useI18n";
 import { BucketListProvider } from "./store/BucketListContext";
 import { selectStats, selectVisibleItems } from "./store/selectors";
 import type { BucketItem, FilterState, GoalList, ItemDraft, ListDraft } from "./types";
@@ -21,12 +22,9 @@ const DEFAULT_FILTERS: FilterState = {
   sort: "newest",
 };
 
-function itemCountLabel(count: number): string {
-  return `${count} ${count === 1 ? "item" : "items"}`;
-}
-
 function BucketListView() {
   const { lists, items, dispatch } = useBucketList();
+  const { language, t, formatCount } = useI18n();
   const [selectedListId, setSelectedListId] = useState<string | null>(null);
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -36,6 +34,10 @@ function BucketListView() {
   const [editingList, setEditingList] = useState<GoalList | null>(null);
   const [pendingDeleteList, setPendingDeleteList] = useState<GoalList | null>(null);
   const [announcement, setAnnouncement] = useState("");
+
+  useEffect(() => {
+    document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
+  }, [language]);
 
   const selectedList = useMemo(() => lists.find((list) => list.id === selectedListId) ?? null, [lists, selectedListId]);
 
@@ -53,7 +55,7 @@ function BucketListView() {
   const openList = (list: GoalList) => {
     setSelectedListId(list.id);
     setFilters(DEFAULT_FILTERS);
-    setAnnouncement(`Opened list "${list.title}".`);
+    setAnnouncement(t("announce.listOpened", { title: list.title }));
   };
 
   const backToLists = () => {
@@ -79,10 +81,10 @@ function BucketListView() {
   const submitList = (values: ListDraft) => {
     if (editingList) {
       dispatch({ type: "UPDATE_LIST", payload: { id: editingList.id, patch: values } });
-      setAnnouncement(`Updated list "${values.title}".`);
+      setAnnouncement(t("announce.listUpdated", { title: values.title }));
     } else {
       dispatch({ type: "ADD_LIST", payload: values });
-      setAnnouncement(`Created list "${values.title}".`);
+      setAnnouncement(t("announce.listCreated", { title: values.title }));
     }
     closeListDialog();
   };
@@ -93,7 +95,7 @@ function BucketListView() {
     const title = pendingDeleteList.title;
     dispatch({ type: "DELETE_LIST", payload: { id: pendingDeleteList.id } });
     if (selectedListId === pendingDeleteList.id) setSelectedListId(null);
-    setAnnouncement(`Deleted list "${title}" and its ${itemCountLabel(count)}.`);
+    setAnnouncement(t("announce.listDeleted", { title, items: formatCount("item", count) }));
     setPendingDeleteList(null);
   };
 
@@ -117,14 +119,16 @@ function BucketListView() {
       dispatch({ type: "UPDATE_ITEM", payload: { id: editingItem.id, patch: values } });
       if (editingItem.listId !== values.listId) {
         const target = lists.find((list) => list.id === values.listId);
-        setAnnouncement(`Moved "${values.title}" to "${target?.title ?? "another list"}".`);
+        setAnnouncement(
+          t("announce.itemMoved", { title: values.title, list: target?.title ?? t("common.anotherList") }),
+        );
       } else {
-        setAnnouncement(`Updated "${values.title}".`);
+        setAnnouncement(t("announce.itemUpdated", { title: values.title }));
       }
     } else {
       dispatch({ type: "ADD_ITEM", payload: values });
       const target = lists.find((list) => list.id === values.listId);
-      setAnnouncement(`Added "${values.title}" to "${target?.title ?? "your list"}".`);
+      setAnnouncement(t("announce.itemAdded", { title: values.title, list: target?.title ?? t("common.yourList") }));
     }
     closeItemDialog();
   };
@@ -133,14 +137,18 @@ function BucketListView() {
     const item = items.find((candidate) => candidate.id === id);
     dispatch({ type: "TOGGLE_COMPLETE", payload: { id } });
     if (item) {
-      setAnnouncement(item.completed ? `"${item.title}" marked as active.` : `"${item.title}" marked complete.`);
+      setAnnouncement(
+        item.completed
+          ? t("announce.itemMarkedActive", { title: item.title })
+          : t("announce.itemMarkedComplete", { title: item.title }),
+      );
     }
   };
 
   const confirmDeleteItem = () => {
     if (!pendingDeleteItem) return;
     dispatch({ type: "DELETE_ITEM", payload: { id: pendingDeleteItem.id } });
-    setAnnouncement(`Removed "${pendingDeleteItem.title}".`);
+    setAnnouncement(t("announce.itemRemoved", { title: pendingDeleteItem.title }));
     setPendingDeleteItem(null);
   };
 
@@ -153,6 +161,13 @@ function BucketListView() {
   const pendingDeleteListCount = pendingDeleteList
     ? items.filter((item) => item.listId === pendingDeleteList.id).length
     : 0;
+  const listProgressText =
+    listStats.total === 0
+      ? t("list.noItems")
+      : t(listStats.total === 1 ? "list.progressCounts.one" : "list.progressCounts.other", {
+          completed: listStats.completed,
+          total: listStats.total,
+        });
 
   return (
     <div className="relative min-h-screen overflow-hidden text-slate-900 transition-colors dark:text-slate-100">
@@ -172,7 +187,7 @@ function BucketListView() {
                 className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/70 px-4 py-2 text-sm font-medium text-slate-700 shadow-sm backdrop-blur transition hover:-translate-x-0.5 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 motion-reduce:transition-none motion-reduce:hover:translate-x-0 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                All lists
+                {t("list.back")}
               </button>
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-slate-400 dark:text-slate-500">
                 <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
@@ -191,7 +206,7 @@ function BucketListView() {
                 <div className="max-w-2xl text-white">
                   <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-white/85 backdrop-blur-md">
                     <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
-                    List
+                    {t("list.badge")}
                   </span>
                   <h1 className="mt-4 break-words font-serif text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
                     {selectedList.title}
@@ -208,7 +223,7 @@ function BucketListView() {
                       className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-medium text-white backdrop-blur-md transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                      Edit list
+                      {t("list.edit")}
                     </button>
                     <button
                       type="button"
@@ -216,7 +231,7 @@ function BucketListView() {
                       className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-medium text-white backdrop-blur-md transition hover:bg-rose-600/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Delete list
+                      {t("list.delete")}
                     </button>
                   </div>
                 </div>
@@ -227,13 +242,11 @@ function BucketListView() {
                 >
                   <ProgressRing percent={listStats.percent} size={72} strokeWidth={7} tone="inverse" />
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/65">List progress</p>
-                    <p className="mt-0.5 text-3xl font-semibold tracking-tight">{listStats.percent}%</p>
-                    <p className="text-xs text-white/75">
-                      {listStats.total === 0
-                        ? "No items yet"
-                        : `${listStats.completed} of ${listStats.total} items done`}
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/65">
+                      {t("list.progressTitle")}
                     </p>
+                    <p className="mt-0.5 text-3xl font-semibold tracking-tight">{listStats.percent}%</p>
+                    <p className="text-xs text-white/75">{listProgressText}</p>
                   </div>
                 </div>
               </div>
@@ -291,22 +304,25 @@ function BucketListView() {
 
       <ConfirmDialog
         open={pendingDeleteItem !== null}
-        title="Remove this item?"
-        message={pendingDeleteItem ? `"${pendingDeleteItem.title}" will be permanently deleted.` : ""}
-        confirmLabel="Delete"
+        title={t("confirm.deleteItem.title")}
+        message={pendingDeleteItem ? t("confirm.deleteItem.message", { title: pendingDeleteItem.title }) : ""}
+        confirmLabel={t("confirm.deleteItem.confirm")}
         onConfirm={confirmDeleteItem}
         onCancel={() => setPendingDeleteItem(null)}
       />
 
       <ConfirmDialog
         open={pendingDeleteList !== null}
-        title="Delete this list?"
+        title={t("confirm.deleteList.title")}
         message={
           pendingDeleteList
-            ? `"${pendingDeleteList.title}" and its ${itemCountLabel(pendingDeleteListCount)} will be permanently deleted.`
+            ? t("confirm.deleteList.message", {
+                title: pendingDeleteList.title,
+                items: formatCount("item", pendingDeleteListCount),
+              })
             : ""
         }
-        confirmLabel="Delete list"
+        confirmLabel={t("confirm.deleteList.confirm")}
         onConfirm={confirmDeleteList}
         onCancel={() => setPendingDeleteList(null)}
       />

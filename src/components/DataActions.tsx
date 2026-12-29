@@ -1,6 +1,8 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { Download, Upload, X } from "lucide-react";
 import { useBucketList } from "../hooks/useBucketList";
+import { translate, type TranslationKey } from "../i18n/translations";
+import { useI18n } from "../i18n/useI18n";
 import { parseImportedState, serializeBackup } from "../store/storage";
 import type { PersistedState } from "../types";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -14,41 +16,20 @@ interface DataActionsProps {
 // Comfortably above what localStorage can hold (~5 MB), so any backup this app
 // can export (pretty-printed) fits; still guards against pathological files.
 const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
-const INVALID_BACKUP_MESSAGE = "That file isn't a valid BucketList backup.";
 
 const buttonClass =
   "inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-md transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80";
 
-function itemsLabel(count: number): string {
-  return `${count} ${count === 1 ? "item" : "items"}`;
-}
-
-function listsLabel(count: number): string {
-  return `${count} ${count === 1 ? "list" : "lists"}`;
-}
-
-function buildImportMessage(
-  currentLists: number,
-  currentItems: number,
-  importedLists: number,
-  importedItems: number,
-): string {
-  const incoming = `${listsLabel(importedLists)} (${itemsLabel(importedItems)})`;
-  if (currentLists === 0 && currentItems === 0) {
-    return `This will replace your current data with ${incoming} from the backup.`;
-  }
-  return `This will replace your current ${listsLabel(currentLists)} (${itemsLabel(currentItems)}) with ${incoming} from the backup.`;
-}
-
 export function DataActions({ onAnnounce, onImported }: DataActionsProps) {
-  const { lists, items, theme, dispatch } = useBucketList();
+  const { lists, items, theme, language, dispatch } = useBucketList();
+  const { t, formatCount } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [pendingImport, setPendingImport] = useState<PersistedState | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
 
   const handleExport = () => {
     try {
-      const state: PersistedState = { version: 2, lists, items, theme };
+      const state: PersistedState = { version: 3, lists, items, theme, language };
       const blob = new Blob([serializeBackup(state)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -59,9 +40,14 @@ export function DataActions({ onAnnounce, onImported }: DataActionsProps) {
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      onAnnounce(`Exported ${itemsLabel(items.length)} in ${listsLabel(lists.length)} to a backup file.`);
+      onAnnounce(
+        t("data.exportAnnounce", {
+          items: formatCount("item", items.length),
+          lists: formatCount("list", lists.length),
+        }),
+      );
     } catch {
-      setError("Couldn't export a backup. Please try again.");
+      setErrorKey("data.exportError");
     }
   };
 
@@ -70,32 +56,60 @@ export function DataActions({ onAnnounce, onImported }: DataActionsProps) {
     event.target.value = "";
     if (!file) return;
 
-    setError(null);
+    setErrorKey(null);
     if (typeof file.size === "number" && file.size > MAX_BACKUP_BYTES) {
-      setError("That backup file is too large to import.");
+      setErrorKey("data.tooLarge");
       return;
     }
 
     try {
-      const imported = parseImportedState(JSON.parse(await file.text()));
+      // v1/v2 backups have no language field, so they keep the current UI language.
+      const imported = parseImportedState(JSON.parse(await file.text()), language);
       if (!imported) {
-        setError(INVALID_BACKUP_MESSAGE);
+        setErrorKey("data.invalidBackup");
         return;
       }
       setPendingImport(imported);
     } catch {
-      setError(INVALID_BACKUP_MESSAGE);
+      setErrorKey("data.invalidBackup");
     }
   };
 
   const confirmImport = () => {
     if (!pendingImport) return;
-    const importedItems = pendingImport.items.length;
-    const importedLists = pendingImport.lists.length;
+    // A v3 backup may carry a different language; announce the result in the
+    // language the UI is about to switch to.
+    const nextLanguage = pendingImport.language;
+    const countIn = (unit: "item" | "list", value: number) => {
+      const key =
+        unit === "item"
+          ? value === 1
+            ? "unit.item.one"
+            : "unit.item.other"
+          : value === 1
+            ? "unit.list.one"
+            : "unit.list.other";
+      return translate(nextLanguage, key, { count: value });
+    };
+    const importedItems = countIn("item", pendingImport.items.length);
+    const importedLists = countIn("list", pendingImport.lists.length);
     dispatch({ type: "IMPORT_STATE", payload: pendingImport });
     setPendingImport(null);
     onImported?.();
-    onAnnounce(`Imported ${itemsLabel(importedItems)} in ${listsLabel(importedLists)} from backup.`);
+    onAnnounce(translate(nextLanguage, "data.importAnnounce", { items: importedItems, lists: importedLists }));
+  };
+
+  const buildImportMessage = (): string => {
+    if (!pendingImport) return "";
+    const incoming = `${formatCount("list", pendingImport.lists.length)} (${formatCount("item", pendingImport.items.length)})`;
+    if (lists.length === 0 && items.length === 0) {
+      return t("data.importMessageEmpty", { incoming });
+    }
+    return t("data.importMessage", {
+      lists: formatCount("list", lists.length),
+      items: formatCount("item", items.length),
+      incoming,
+    });
   };
 
   return (
@@ -104,8 +118,8 @@ export function DataActions({ onAnnounce, onImported }: DataActionsProps) {
         <button
           type="button"
           onClick={handleExport}
-          aria-label="Export data as JSON"
-          title="Export backup"
+          aria-label={t("data.exportAria")}
+          title={t("data.exportTitle")}
           className={buttonClass}
         >
           <Download className="h-5 w-5" aria-hidden="true" />
@@ -113,8 +127,8 @@ export function DataActions({ onAnnounce, onImported }: DataActionsProps) {
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          aria-label="Import data from JSON"
-          title="Import backup"
+          aria-label={t("data.importAria")}
+          title={t("data.importTitle")}
           className={buttonClass}
         >
           <Upload className="h-5 w-5" aria-hidden="true" />
@@ -129,16 +143,16 @@ export function DataActions({ onAnnounce, onImported }: DataActionsProps) {
         />
       </div>
 
-      {error && (
+      {errorKey && (
         <div
           role="alert"
           className="fixed bottom-4 right-4 z-50 flex max-w-sm items-center gap-3 rounded-2xl border border-red-200 bg-red-50/95 px-4 py-3 text-sm text-red-800 shadow-xl backdrop-blur dark:border-red-900 dark:bg-red-950/95 dark:text-red-200"
         >
-          <span>{error}</span>
+          <span>{t(errorKey)}</span>
           <button
             type="button"
-            onClick={() => setError(null)}
-            aria-label="Dismiss error"
+            onClick={() => setErrorKey(null)}
+            aria-label={t("common.dismissError")}
             className="rounded-lg p-1 hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:hover:bg-red-900"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -148,13 +162,9 @@ export function DataActions({ onAnnounce, onImported }: DataActionsProps) {
 
       <ConfirmDialog
         open={pendingImport !== null}
-        title="Import this backup?"
-        message={
-          pendingImport
-            ? buildImportMessage(lists.length, items.length, pendingImport.lists.length, pendingImport.items.length)
-            : ""
-        }
-        confirmLabel="Import"
+        title={t("confirm.import.title")}
+        message={buildImportMessage()}
+        confirmLabel={t("confirm.import.confirm")}
         onConfirm={confirmImport}
         onCancel={() => setPendingImport(null)}
       />

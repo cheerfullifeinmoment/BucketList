@@ -1,11 +1,12 @@
+import type { TranslationKey } from "../i18n/translations";
 import type { Priority } from "../types";
 
 export const PRIORITIES: Priority[] = ["low", "medium", "high"];
 
-export const PRIORITY_LABELS: Record<Priority, string> = {
-  low: "Low",
-  medium: "Medium",
-  high: "High",
+export const PRIORITY_LABEL_KEYS: Record<Priority, TranslationKey> = {
+  low: "priority.low",
+  medium: "priority.medium",
+  high: "priority.high",
 };
 
 export const PRIORITY_BADGE: Record<Priority, string> = {

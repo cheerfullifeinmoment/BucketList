@@ -17,7 +17,7 @@ const secondList: GoalList = {
   cover: "forest",
 };
 
-const baseState: PersistedState = { version: 2, lists: [list], items: [], theme: "system" };
+const baseState: PersistedState = { version: 3, lists: [list], items: [], theme: "system", language: "en" };
 
 const draft = {
   listId: "list-1",
@@ -145,11 +145,22 @@ describe("reducer", () => {
 
     const imported = reducer(baseState, {
       type: "IMPORT_STATE",
-      payload: { version: 2, lists: [secondList], items: withItem.items, theme: "light" },
+      payload: { version: 3, lists: [secondList], items: withItem.items, theme: "light", language: "zh" },
     });
     expect(imported.lists).toHaveLength(1);
     expect(imported.lists[0].id).toBe("list-2");
     expect(imported.items).toHaveLength(1);
     expect(imported.theme).toBe("light");
+    expect(imported.language).toBe("zh");
+  });
+
+  it("updates the language preference without touching lists or items", () => {
+    const withItem = reducer(baseState, { type: "ADD_ITEM", payload: draft });
+    const translated = reducer(withItem, { type: "SET_LANGUAGE", payload: { language: "zh" } });
+
+    expect(translated.language).toBe("zh");
+    expect(translated.lists).toEqual(withItem.lists);
+    expect(translated.items).toEqual(withItem.items);
+    expect(translated.theme).toBe(withItem.theme);
   });
 });

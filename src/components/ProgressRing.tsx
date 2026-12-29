@@ -1,3 +1,5 @@
+import { useI18n } from "../i18n/useI18n";
+
 interface ProgressRingProps {
   percent: number;
   size?: number;
@@ -6,6 +8,7 @@ interface ProgressRingProps {
 }
 
 export function ProgressRing({ percent, size = 64, strokeWidth = 6, tone = "brand" }: ProgressRingProps) {
+  const { t } = useI18n();
   const clamped = Math.min(100, Math.max(0, percent));
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -18,7 +21,7 @@ export function ProgressRing({ percent, size = 64, strokeWidth = 6, tone = "bran
       height={size}
       viewBox={`0 0 ${size} ${size}`}
       role="img"
-      aria-label={`${clamped}% complete`}
+      aria-label={t("progress.ringAria", { percent: clamped })}
       className="-rotate-90 shrink-0"
     >
       <circle

@@ -39,11 +39,12 @@ export function BucketListProvider({ children }: { children: ReactNode }) {
       lists: state.lists,
       items: state.items,
       theme: state.theme,
+      language: state.language,
       stats: selectStats(state.items),
       storageError,
       dispatch,
     }),
-    [state.lists, state.items, state.theme, storageError],
+    [state.lists, state.items, state.theme, state.language, storageError],
   );
 
   return <BucketListContext.Provider value={value}>{children}</BucketListContext.Provider>;
