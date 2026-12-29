@@ -1,0 +1,58 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it } from "vitest";
+import App from "./App";
+
+beforeEach(() => {
+  window.localStorage.clear();
+  document.documentElement.classList.remove("dark");
+});
+
+describe("App list workflow", () => {
+  it("creates a list, adds items inside it and shows the derived progress on the overview", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(screen.getByRole("heading", { name: /your lists/i })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /create your first list/i }));
+
+    const listDialog = screen.getByRole("dialog");
+    await user.type(within(listDialog).getByLabelText(/list name/i), "豆瓣电影 250");
+    await user.click(within(listDialog).getByRole("radio", { name: /cosmos/i }));
+    await user.click(within(listDialog).getByRole("button", { name: /create list/i }));
+
+    const openButton = await screen.findByRole("button", { name: /open list "豆瓣电影 250"/i });
+    const overviewProgress = screen.getByRole("progressbar", { name: /"豆瓣电影 250" progress/i });
+    expect(overviewProgress).toHaveAttribute("aria-valuenow", "0");
+    const card = openButton.closest("article");
+    expect(card).not.toBeNull();
+    expect(within(card as HTMLElement).getByText("0%")).toBeInTheDocument();
+    expect(within(card as HTMLElement).getByText("No items yet")).toBeInTheDocument();
+
+    await user.click(openButton);
+    expect(screen.getByRole("heading", { level: 1, name: "豆瓣电影 250" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /add your first item/i }));
+    let itemDialog = screen.getByRole("dialog");
+    await user.type(within(itemDialog).getByLabelText(/^title/i), "肖申克的救赎");
+    await user.click(within(itemDialog).getByRole("button", { name: /^add item$/i }));
+    expect(await screen.findByRole("heading", { name: "肖申克的救赎" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^add item$/i }));
+    itemDialog = screen.getByRole("dialog");
+    await user.type(within(itemDialog).getByLabelText(/^title/i), "霸王别姬");
+    await user.click(within(itemDialog).getByRole("button", { name: /^add item$/i }));
+    expect(await screen.findByRole("heading", { name: "霸王别姬" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("checkbox", { name: /mark "霸王别姬" as complete/i }));
+    expect(screen.getByText("1 of 2 items done")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /all lists/i }));
+
+    const progress = await screen.findByRole("progressbar", { name: /"豆瓣电影 250" progress/i });
+    expect(progress).toHaveAttribute("aria-valuenow", "50");
+    expect(screen.getByText("1 of 2 done")).toBeInTheDocument();
+    expect(screen.getByText("2 items")).toBeInTheDocument();
+    expect(screen.getByText("1 of 2 items done · 1 list")).toBeInTheDocument();
+  });
+});

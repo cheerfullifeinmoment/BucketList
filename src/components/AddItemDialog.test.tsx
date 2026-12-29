@@ -1,0 +1,116 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import type { BucketItem } from "../types";
+import { AddItemDialog } from "./AddItemDialog";
+
+const lists = [
+  { id: "list-1", title: "豆瓣电影 250" },
+  { id: "list-2", title: "Travel" },
+];
+
+describe("AddItemDialog", () => {
+  it("shows a validation error when the title is empty", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<AddItemDialog open mode="add" lists={lists} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    await user.click(screen.getByRole("button", { name: /add item/i }));
+
+    expect(screen.getByText("Title is required.")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("submits a trimmed draft with the selected list, priority and target date", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(
+      <AddItemDialog open mode="add" lists={lists} defaultListId="list-2" onClose={vi.fn()} onSubmit={onSubmit} />,
+    );
+
+    await user.type(screen.getByLabelText(/^title/i), "  Fly to Japan  ");
+    await user.selectOptions(screen.getByLabelText(/^list/i), "list-1");
+    await user.click(screen.getByRole("radio", { name: "High" }));
+    fireEvent.change(screen.getByLabelText(/target date/i), { target: { value: "2027-04-01" } });
+    await user.click(screen.getByRole("button", { name: /add item/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      listId: "list-1",
+      title: "Fly to Japan",
+      description: undefined,
+      priority: "high",
+      targetDate: "2027-04-01",
+    });
+  });
+
+  it("prefills values in edit mode, keeps the item's list and saves changes", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const item: BucketItem = {
+      id: "item-1",
+      listId: "list-2",
+      title: "Fly to Japan",
+      description: "See cherry blossoms",
+      priority: "high",
+      completed: false,
+      targetDate: "2027-04-01",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    };
+
+    render(
+      <AddItemDialog
+        open
+        mode="edit"
+        initialValue={item}
+        lists={lists}
+        defaultListId="list-1"
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    const titleInput = screen.getByLabelText(/^title/i);
+    expect(titleInput).toHaveValue("Fly to Japan");
+    expect(screen.getByLabelText(/description/i)).toHaveValue("See cherry blossoms");
+    expect(screen.getByLabelText(/^list/i)).toHaveValue("list-2");
+    expect(screen.getByRole("radio", { name: "High" })).toHaveAttribute("aria-checked", "true");
+
+    await user.clear(titleInput);
+    await user.type(titleInput, "See Japan in spring");
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      listId: "list-2",
+      title: "See Japan in spring",
+      description: "See cherry blossoms",
+      priority: "high",
+      targetDate: "2027-04-01",
+    });
+  });
+
+  it("asks for a list when none is available", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<AddItemDialog open mode="add" lists={[]} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    await user.type(screen.getByLabelText(/^title/i), "Orphan dream");
+    await user.click(screen.getByRole("button", { name: /add item/i }));
+
+    expect(screen.getByText("Choose a list.")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("closes on Escape and on overlay click", () => {
+    const onClose = vi.fn();
+    render(<AddItemDialog open mode="add" lists={lists} onClose={onClose} onSubmit={vi.fn()} />);
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    const overlay = screen.getByRole("dialog").parentElement;
+    expect(overlay).not.toBeNull();
+    fireEvent.mouseDown(overlay as HTMLElement);
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+});

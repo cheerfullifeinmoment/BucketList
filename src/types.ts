@@ -1,0 +1,72 @@
+export type Priority = "low" | "medium" | "high";
+
+export type Theme = "light" | "dark" | "system";
+
+export type CoverId = "aurora" | "sunrise" | "lagoon" | "forest" | "blossom" | "cosmos";
+
+export interface GoalList {
+  id: string;
+  title: string;
+  description?: string;
+  cover: CoverId;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BucketItem {
+  id: string;
+  listId: string;
+  title: string;
+  description?: string;
+  priority: Priority;
+  completed: boolean;
+  completedAt?: string;
+  targetDate?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ItemDraft {
+  listId: string;
+  title: string;
+  description?: string;
+  priority: Priority;
+  targetDate?: string;
+}
+
+export interface ItemPatch {
+  listId?: string;
+  title?: string;
+  description?: string;
+  priority?: Priority;
+  targetDate?: string;
+}
+
+export interface ListDraft {
+  title: string;
+  description?: string;
+  cover: CoverId;
+}
+
+export interface ListPatch {
+  title?: string;
+  description?: string;
+  cover?: CoverId;
+}
+
+export type StatusFilter = "all" | "active" | "completed";
+
+export type SortKey = "newest" | "oldest" | "targetDate" | "priority" | "title";
+
+export interface FilterState {
+  search: string;
+  status: StatusFilter;
+  sort: SortKey;
+}
+
+export interface PersistedState {
+  version: 2;
+  lists: GoalList[];
+  items: BucketItem[];
+  theme: Theme;
+}

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#050b24"/>
+      <stop offset="0.55" stop-color="#102a49"/>
+      <stop offset="1" stop-color="#1d5a70"/>
+    </linearGradient>
+    <linearGradient id="ribbonA" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#34d399" stop-opacity="0"/>
+      <stop offset="0.35" stop-color="#34d399" stop-opacity="0.85"/>
+      <stop offset="0.7" stop-color="#22d3ee" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#818cf8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ribbonB" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a78bfa" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#c084fc" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#34d399" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f3c55"/>
+      <stop offset="1" stop-color="#071426"/>
+    </linearGradient>
+    <filter id="blur18" x="-30%" y="-60%" width="160%" height="220%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+    <filter id="blur6" x="-20%" y="-50%" width="140%" height="200%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+  </defs>
+
+  <rect width="800" height="500" fill="url(#sky)"/>
+
+  <g fill="#ffffff">
+    <circle cx="70" cy="60" r="1.2" opacity="0.8"/>
+    <circle cx="150" cy="110" r="1" opacity="0.6"/>
+    <circle cx="230" cy="50" r="1.5" opacity="0.85"/>
+    <circle cx="310" cy="130" r="1" opacity="0.5"/>
+    <circle cx="390" cy="70" r="1.3" opacity="0.75"/>
+    <circle cx="470" cy="40" r="1" opacity="0.6"/>
+    <circle cx="550" cy="100" r="1.4" opacity="0.8"/>
+    <circle cx="640" cy="55" r="1" opacity="0.55"/>
+    <circle cx="720" cy="120" r="1.3" opacity="0.75"/>
+    <circle cx="770" cy="50" r="1" opacity="0.6"/>
+    <circle cx="120" cy="170" r="1" opacity="0.4"/>
+    <circle cx="680" cy="180" r="1" opacity="0.45"/>
+  </g>
+
+  <g filter="url(#blur18)">
+    <path d="M-40 190 C 120 60, 260 240, 420 130 S 700 60, 860 160 L 860 240 C 700 140, 560 260, 400 215 S 140 155, -40 255 Z" fill="url(#ribbonA)" opacity="0.85"/>
+    <path d="M-40 260 C 140 155, 280 305, 460 190 S 720 150, 860 240 L 860 275 C 680 215, 540 305, 380 265 S 130 235, -40 305 Z" fill="url(#ribbonB)" opacity="0.6"/>
+  </g>
+  <g filter="url(#blur6)" opacity="0.65">
+    <path d="M40 205 C 180 100, 300 235, 440 150 S 660 100, 800 170" fill="none" stroke="url(#ribbonA)" stroke-width="14" stroke-linecap="round"/>
+    <path d="M120 258 C 260 185, 380 285, 520 212 S 700 190, 800 240" fill="none" stroke="url(#ribbonB)" stroke-width="8" stroke-linecap="round"/>
+  </g>
+
+  <path d="M0 340 L 90 270 L 170 318 L 260 228 L 350 310 L 430 262 L 520 330 L 620 250 L 710 310 L 800 270 L 800 500 L 0 500 Z" fill="#0b2036"/>
+  <path d="M260 228 L 285 252 L 270 256 L 255 246 L 240 255 Z" fill="#9fd8e8" opacity="0.5"/>
+  <path d="M620 250 L 642 270 L 628 273 L 614 265 L 600 272 Z" fill="#9fd8e8" opacity="0.4"/>
+  <path d="M0 390 L 110 330 L 210 380 L 330 300 L 440 380 L 540 330 L 670 400 L 800 340 L 800 500 L 0 500 Z" fill="#061323"/>
+
+  <path d="M0 410 Q 200 390 400 410 T 800 405 L 800 500 L 0 500 Z" fill="url(#lake)" opacity="0.92"/>
+  <rect x="250" y="410" width="120" height="70" fill="#34d399" opacity="0.1" filter="url(#blur18)"/>
+  <rect x="470" y="408" width="140" height="70" fill="#818cf8" opacity="0.1" filter="url(#blur18)"/>
+
+  <g fill="#030a15">
+    <path d="M40 500 L 40 430 L 20 452 L 34 452 L 14 474 L 30 474 L 8 500 Z"/>
+    <path d="M74 500 L 74 445 L 58 462 L 68 462 L 54 480 L 66 480 L 50 500 Z"/>
+    <path d="M720 500 L 720 440 L 700 462 L 714 462 L 694 484 L 710 484 L 690 500 Z"/>
+    <path d="M756 500 L 756 420 L 730 446 L 748 446 L 724 474 L 744 474 L 716 500 Z"/>
+    <path d="M786 500 L 786 452 L 770 470 L 780 470 L 764 488 L 778 488 L 762 500 Z"/>
+  </g>
+</svg>

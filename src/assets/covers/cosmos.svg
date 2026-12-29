@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="space" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#020617"/>
+      <stop offset="0.45" stop-color="#1e1b4b"/>
+      <stop offset="0.8" stop-color="#4c1d95"/>
+      <stop offset="1" stop-color="#7e22ce"/>
+    </linearGradient>
+    <radialGradient id="nebulaA" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#e879f9" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#e879f9" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nebulaB" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="planet" cx="0.35" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#fef3c7"/>
+      <stop offset="0.4" stop-color="#fdba74"/>
+      <stop offset="0.75" stop-color="#ea580c"/>
+      <stop offset="1" stop-color="#7c2d12"/>
+    </radialGradient>
+    <linearGradient id="shoot" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.9"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="500" fill="url(#space)"/>
+
+  <ellipse cx="180" cy="150" rx="280" ry="160" fill="url(#nebulaA)"/>
+  <ellipse cx="600" cy="350" rx="300" ry="190" fill="url(#nebulaB)"/>
+
+  <g fill="#ffffff">
+    <circle cx="60" cy="60" r="1.4" opacity="0.9"/>
+    <circle cx="130" cy="120" r="1" opacity="0.6"/>
+    <circle cx="220" cy="70" r="1.8" opacity="0.9"/>
+    <circle cx="300" cy="140" r="1" opacity="0.55"/>
+    <circle cx="360" cy="50" r="1.3" opacity="0.8"/>
+    <circle cx="450" cy="110" r="1" opacity="0.6"/>
+    <circle cx="520" cy="60" r="1.5" opacity="0.85"/>
+    <circle cx="640" cy="100" r="1.1" opacity="0.65"/>
+    <circle cx="720" cy="50" r="1.6" opacity="0.85"/>
+    <circle cx="770" cy="140" r="1" opacity="0.6"/>
+    <circle cx="90" cy="230" r="1.2" opacity="0.6"/>
+    <circle cx="190" cy="310" r="1.5" opacity="0.75"/>
+    <circle cx="280" cy="250" r="1" opacity="0.55"/>
+    <circle cx="350" cy="350" r="1.4" opacity="0.7"/>
+    <circle cx="430" cy="270" r="1" opacity="0.5"/>
+    <circle cx="700" cy="300" r="1.5" opacity="0.75"/>
+    <circle cx="750" cy="390" r="1.1" opacity="0.6"/>
+    <circle cx="140" cy="400" r="1.3" opacity="0.65"/>
+    <circle cx="40" cy="340" r="1" opacity="0.55"/>
+    <circle cx="680" cy="200" r="1.1" opacity="0.55"/>
+    <circle cx="250" cy="180" r="0.9" opacity="0.5"/>
+  </g>
+
+  <g stroke="#fef3c7" stroke-width="2" stroke-linecap="round" opacity="0.9">
+    <path d="M160 128 L 160 158 M 145 143 L 175 143"/>
+    <path d="M690 246 L 690 266 M 680 256 L 700 256" stroke-width="1.6" opacity="0.7"/>
+    <path d="M320 46 L 320 62 M 312 54 L 328 54" stroke-width="1.4" opacity="0.6"/>
+  </g>
+
+  <path d="M130 90 L 280 170" stroke="url(#shoot)" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="280" cy="170" r="3.5" fill="#ffffff"/>
+
+  <g transform="rotate(-18 560 220)">
+    <ellipse cx="560" cy="220" rx="146" ry="34" fill="none" stroke="#fdba74" stroke-width="11" opacity="0.45"/>
+    <ellipse cx="560" cy="220" rx="122" ry="26" fill="none" stroke="#fde68a" stroke-width="4" opacity="0.35"/>
+  </g>
+  <circle cx="560" cy="220" r="78" fill="url(#planet)"/>
+  <ellipse cx="532" cy="192" rx="22" ry="12" fill="#fffbeb" opacity="0.3" transform="rotate(-28 532 192)"/>
+  <path d="M492 242 Q 560 272 630 242" fill="none" stroke="#7c2d12" stroke-width="3" opacity="0.4"/>
+  <g transform="rotate(-18 560 220)">
+    <path d="M416 220 A 144 33 0 0 0 704 220" fill="none" stroke="#fdba74" stroke-width="11" opacity="0.55"/>
+  </g>
+
+  <g fill="#fde68a" opacity="0.8">
+    <circle cx="90" cy="300" r="2"/>
+    <circle cx="470" cy="380" r="1.8"/>
+    <circle cx="630" cy="410" r="2.2"/>
+  </g>
+
+  <path d="M0 500 L 0 452 L 70 430 L 150 460 L 240 420 L 330 465 L 430 438 L 520 470 L 620 432 L 720 466 L 800 440 L 800 500 Z" fill="#050118"/>
+</svg>
