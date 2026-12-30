@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#201942"/>
+      <stop offset="0.36" stop-color="#5d3356"/>
+      <stop offset="0.6" stop-color="#b65c4f"/>
+      <stop offset="0.8" stop-color="#f19a5e"/>
+      <stop offset="1" stop-color="#ffe3a8"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff9df" stop-opacity="0.98"/>
+      <stop offset="0.38" stop-color="#ffd583" stop-opacity="0.65"/>
+      <stop offset="1" stop-color="#ff9e58" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="duneFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c37357"/>
+      <stop offset="1" stop-color="#964439"/>
+    </linearGradient>
+    <linearGradient id="duneMid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a15042"/>
+      <stop offset="1" stop-color="#6f2f35"/>
+    </linearGradient>
+    <linearGradient id="duneNear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#74323a"/>
+      <stop offset="1" stop-color="#40202b"/>
+    </linearGradient>
+    <linearGradient id="duneFront" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#381a28"/>
+      <stop offset="1" stop-color="#1d0b17"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="500" fill="url(#sky)"/>
+
+  <g fill="#ffffff">
+    <circle cx="54" cy="46" r="1.4" opacity="0.8"/>
+    <circle cx="122" cy="96" r="1" opacity="0.55"/>
+    <circle cx="188" cy="36" r="1.6" opacity="0.8"/>
+    <circle cx="264" cy="82" r="1" opacity="0.5"/>
+    <circle cx="340" cy="42" r="1.3" opacity="0.7"/>
+    <circle cx="418" cy="96" r="0.9" opacity="0.5"/>
+    <circle cx="488" cy="34" r="1.5" opacity="0.75"/>
+    <circle cx="744" cy="56" r="1.2" opacity="0.65"/>
+    <circle cx="710" cy="132" r="0.9" opacity="0.45"/>
+  </g>
+
+  <circle cx="592" cy="286" r="188" fill="url(#sunGlow)" opacity="0.86"/>
+  <circle cx="592" cy="286" r="55" fill="#fff0c2"/>
+
+  <g fill="#ffd3a8" opacity="0.28">
+    <ellipse cx="180" cy="190" rx="190" ry="13"/>
+    <ellipse cx="380" cy="210" rx="120" ry="9" opacity="0.7"/>
+    <ellipse cx="710" cy="170" rx="150" ry="11" opacity="0.65"/>
+  </g>
+
+  <g fill="none" stroke="#2a1421" stroke-width="3" stroke-linecap="round" opacity="0.65">
+    <path d="M398 176 q 10 -10 20 0 q 10 -10 20 0"/>
+    <path d="M450 144 q 8 -8 16 0 q 8 -8 16 0"/>
+    <path d="M350 202 q 7 -7 14 0 q 7 -7 14 0"/>
+  </g>
+
+  <path
+    d="M0 356 C 90 332 170 304 270 328 C 370 352 445 352 535 326 C 625 300 710 304 800 332 L 800 500 L 0 500 Z"
+    fill="url(#duneFar)"
+  />
+  <path
+    d="M0 356 C 90 332 170 304 270 328 C 370 352 445 352 535 326 C 625 300 710 304 800 332"
+    fill="none"
+    stroke="#ffe0a0"
+    stroke-width="2"
+    opacity="0.22"
+  />
+
+  <g fill="none" stroke="#2c1320" stroke-linecap="round">
+    <path d="M164 438 C 160 398 173 363 164 325" stroke-width="8"/>
+    <g stroke-width="4">
+      <path d="M164 325 C 143 308 120 308 101 320"/>
+      <path d="M164 325 C 145 301 123 288 100 287"/>
+      <path d="M164 325 C 167 301 186 281 208 273"/>
+      <path d="M164 325 C 186 310 210 307 232 312"/>
+      <path d="M164 325 C 174 342 193 352 216 355"/>
+      <path d="M164 325 C 153 344 134 353 112 355"/>
+    </g>
+    <path d="M224 448 C 222 420 229 394 224 364" stroke-width="5"/>
+    <g stroke-width="3">
+      <path d="M224 364 C 207 351 190 352 177 364"/>
+      <path d="M224 364 C 210 345 192 336 175 336"/>
+      <path d="M224 364 C 226 345 240 331 257 325"/>
+      <path d="M224 364 C 240 354 256 353 272 357"/>
+      <path d="M224 364 C 232 377 246 384 263 386"/>
+    </g>
+  </g>
+
+  <path
+    d="M0 402 C 110 364 215 350 325 380 C 425 407 520 392 605 370 C 690 348 750 352 800 368 L 800 500 L 0 500 Z"
+    fill="url(#duneMid)"
+  />
+  <path
+    d="M0 448 C 120 410 260 418 390 444 C 500 466 610 430 705 412 C 750 404 780 406 800 410 L 800 500 L 0 500 Z"
+    fill="url(#duneNear)"
+  />
+  <path
+    d="M0 500 L 0 474 C 160 448 330 474 480 486 C 600 496 720 466 800 468 L 800 500 Z"
+    fill="url(#duneFront)"
+  />
+
+  <g fill="none" stroke="#ffd18a" stroke-linecap="round" opacity="0.18">
+    <path d="M60 462 q 48 -8 96 0 q 48 8 96 0" stroke-width="3"/>
+    <path d="M420 488 q 46 -8 92 0 q 46 8 92 0" stroke-width="3"/>
+    <path d="M630 452 q 32 -5 64 0 q 32 5 64 0" stroke-width="2"/>
+    <path d="M188 418 q 38 -6 76 0" stroke-width="2"/>
+  </g>
+
+  <g fill="#1d0b17" opacity="0.38">
+    <ellipse cx="410" cy="466" rx="9" ry="3"/>
+    <ellipse cx="444" cy="454" rx="8" ry="3"/>
+    <ellipse cx="478" cy="446" rx="7" ry="2.6"/>
+    <ellipse cx="510" cy="438" rx="6.5" ry="2.4"/>
+    <ellipse cx="540" cy="431" rx="6" ry="2.2"/>
+  </g>
+</svg>

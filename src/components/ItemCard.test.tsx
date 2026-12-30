@@ -38,6 +38,29 @@ describe("ItemCard", () => {
     expect(onToggle).toHaveBeenCalledWith("item-1");
   });
 
+  it("renders a valid item URL as a safe external link", () => {
+    const linked = { ...item, url: "https://example.com/read?page=2" };
+    render(<ItemCard item={linked} onToggle={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
+
+    const link = screen.getByRole("link", { name: "https://example.com/read?page=2" });
+    expect(link).toHaveAttribute("href", "https://example.com/read?page=2");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("does not render an unsafe URL value", () => {
+    render(
+      <ItemCard
+        item={{ ...item, url: "javascript:alert(1)" }}
+        onToggle={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
   it("calls edit and delete handlers with the item", async () => {
     const user = userEvent.setup();
     const onEdit = vi.fn();

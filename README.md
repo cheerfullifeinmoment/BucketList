@@ -13,8 +13,8 @@ A private, local-first bucket list app built with React, Vite, TypeScript, and T
 - **English / 简体中文 interface** with a one-click language toggle in the hero — auto-detects Chinese browser locales on first visit, remembers your choice, and includes it in backups
 - **Private Azure deployment**: Azure Static Web Apps built-in Microsoft Entra ID sign-in, limited to an invited `owner` role, with branded bilingual login / no-access pages
 - **Automatic cloud sync (optional)**: when the Azure Functions API is deployed and configured, the signed-in owner's whole v4 document is stored in private Azure Blob Storage with ETag conflict checks — no manual import/export needed
-- **User-defined lists** with a name, optional description, and one of six built-in illustrated covers (for example “豆瓣电影 250”, “Places to visit”, “Books to read”)
-- **Items live inside lists**: add, edit, move between lists, complete, and delete them with priority, target date, and notes
+- **User-defined lists** with a name, optional description, and one of twelve built-in illustrated covers (for example “豆瓣电影 250”, “Places to visit”, “Books to read”)
+- **Items live inside lists**: add, edit, move between lists, complete, and delete them with priority, target date, notes, and an optional external URL that renders as a safe clickable link
 - **Optional numeric progress ranges**: give an item a start value, end value and current value (e.g. read page 23 of a 100-page book → 23% progress); optional and fully bilingual
 - **Progress is derived from the items themselves**: every list card on the overview shows its item count, completed count and percentage; ranged items contribute partial progress; the masthead shows overall progress across all lists
 - Search, status filter, and sort inside each list

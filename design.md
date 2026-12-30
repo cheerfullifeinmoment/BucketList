@@ -61,7 +61,19 @@
 export type Priority = "low" | "medium" | "high";
 export type Theme = "light" | "dark" | "system";
 export type Language = "en" | "zh";
-export type CoverId = "aurora" | "sunrise" | "lagoon" | "forest" | "blossom" | "cosmos";
+export type CoverId =
+  | "aurora"
+  | "sunrise"
+  | "lagoon"
+  | "forest"
+  | "blossom"
+  | "cosmos"
+  | "desert"
+  | "alpine"
+  | "city"
+  | "meadow"
+  | "lighthouse"
+  | "library";
 
 export interface GoalList {
   id: string; // crypto.randomUUID()
@@ -146,14 +158,20 @@ export interface PersistedState {
 
 ### Built-in covers
 
-| id        | Label (EN / 中文) | Scene                             |
-| --------- | ----------------- | --------------------------------- |
-| `aurora`  | Aurora / 极光     | Northern lights over snowy peaks  |
-| `sunrise` | Sunrise / 日出    | Warm sun over layered hills       |
-| `lagoon`  | Lagoon / 泻湖     | Turquoise sea with a sailboat     |
-| `forest`  | Forest / 森林     | Misty pine forest with light rays |
-| `blossom` | Blossom / 花语    | Pink dawn and cherry branches     |
-| `cosmos`  | Cosmos / 星空     | Nebula, ringed planet and stars   |
+| id           | Label (EN / 中文) | Scene                             |
+| ------------ | ----------------- | --------------------------------- |
+| `aurora`     | Aurora / 极光     | Northern lights over snowy peaks  |
+| `sunrise`    | Sunrise / 日出    | Warm sun over layered hills       |
+| `lagoon`     | Lagoon / 泻湖     | Turquoise sea with a sailboat     |
+| `forest`     | Forest / 森林     | Misty pine forest with light rays |
+| `blossom`    | Blossom / 花语    | Pink dawn and cherry branches     |
+| `cosmos`     | Cosmos / 星空     | Nebula, ringed planet and stars   |
+| `desert`     | Desert / 沙漠     | Sunset dunes and palms            |
+| `alpine`     | Alpine / 雪岭     | Moonlit snowy peaks and lake      |
+| `city`       | City / 城市       | Waterfront skyline at dusk        |
+| `meadow`     | Meadow / 田野     | Meadow path, cottage and tree     |
+| `lighthouse` | Beacon / 灯塔     | Lighthouse beam over the sea      |
+| `library`    | Library / 书阁    | Reading desk between bookshelves  |
 
 `DEFAULT_COVER_ID = "aurora"`. The hero uses its own `src/assets/hero.svg` (hot-air balloons at dusk).
 

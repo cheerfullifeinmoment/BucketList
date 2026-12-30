@@ -198,7 +198,7 @@ export function ListDialog({ open, mode, initialValue, onClose, onSubmit }: List
             <div
               role="radiogroup"
               aria-labelledby="list-cover-label"
-              className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3"
+              className="mt-2 grid grid-cols-2 gap-3 min-[380px]:grid-cols-3 sm:grid-cols-4"
             >
               {COVERS.map((cover) => {
                 const selected = coverId === cover.id;

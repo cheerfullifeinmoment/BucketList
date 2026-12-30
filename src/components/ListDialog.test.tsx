@@ -60,6 +60,23 @@ describe("ListDialog", () => {
     });
   });
 
+  it("offers the expanded cover set and selects one of the new covers", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<ListDialog open mode="add" onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    expect(screen.getAllByRole("radio")).toHaveLength(12);
+    await user.type(screen.getByLabelText(/list name/i), "Reading");
+    await user.click(screen.getByRole("radio", { name: /library/i }));
+    await user.click(screen.getByRole("button", { name: /create list/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      title: "Reading",
+      description: undefined,
+      cover: "library",
+    });
+  });
+
   it("closes on Escape", () => {
     const onClose = vi.fn();
     render(<ListDialog open mode="add" onClose={onClose} onSubmit={vi.fn()} />);

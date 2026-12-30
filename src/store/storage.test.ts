@@ -147,6 +147,40 @@ describe("storage", () => {
     });
   });
 
+  it("keeps valid item URLs, drops invalid ones on load and rejects them in strict backups", () => {
+    const withUrl = { ...validItem, id: "item-url", url: "  https://example.com/dune  " };
+    const withBadUrl = { ...validItem, id: "item-bad-url", url: "javascript:alert(1)" };
+    const raw = {
+      version: 4,
+      lists: [list],
+      items: [withUrl, withBadUrl],
+      theme: "light",
+      palette: "terracotta",
+      language: "en",
+    };
+
+    const migrated = migrate(raw, "en");
+    expect(migrated.items).toHaveLength(2);
+    expect(migrated.items[0].url).toBe("https://example.com/dune");
+    expect(migrated.items[1].url).toBeUndefined();
+
+    expect(parseImportedState({ ...raw, items: [withUrl] })?.items[0].url).toBe("https://example.com/dune");
+    expect(parseImportedState({ ...raw, items: [withBadUrl] })).toBeNull();
+  });
+
+  it("accepts the expanded built-in covers on load and import", () => {
+    const state = {
+      version: 4,
+      lists: [{ ...list, cover: "library" }],
+      items: [],
+      theme: "system",
+      palette: "terracotta",
+      language: "en",
+    };
+    expect(migrate(state, "en").lists[0].cover).toBe("library");
+    expect(parseImportedState(state)?.lists[0].cover).toBe("library");
+  });
+
   it("upgrades a v2 state to v4 using the browser language by default", () => {
     const v2 = { version: 2, lists: [list], items: [validItem], theme: "light" };
     const migrated = migrate(v2);

@@ -2,7 +2,20 @@ const PRIORITIES = new Set(["low", "medium", "high"]);
 const THEMES = new Set(["light", "dark", "system"]);
 const PALETTES = new Set(["terracotta", "indigo", "plum", "pine"]);
 const LANGUAGES = new Set(["en", "zh"]);
-const COVERS = new Set(["aurora", "sunrise", "lagoon", "forest", "blossom", "cosmos"]);
+const COVERS = new Set([
+  "aurora",
+  "sunrise",
+  "lagoon",
+  "forest",
+  "blossom",
+  "cosmos",
+  "desert",
+  "alpine",
+  "city",
+  "meadow",
+  "lighthouse",
+  "library",
+]);
 
 function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -21,6 +34,16 @@ function isValidProgress(progress) {
     if (!isFiniteNumber(current) || current < start || current > end) return false;
   }
   return true;
+}
+
+function isValidHttpUrl(value) {
+  if (typeof value !== "string" || !value.trim()) return false;
+  try {
+    const parsed = new URL(value.trim());
+    return (parsed.protocol === "http:" || parsed.protocol === "https:") && Boolean(parsed.hostname);
+  } catch {
+    return false;
+  }
 }
 
 /** Mirrors the client's PersistedState v4 shape; rejects malformed sync payloads. */
@@ -56,6 +79,7 @@ function validateState(state) {
     for (const key of ["description", "completedAt", "targetDate"]) {
       if (item[key] !== undefined && typeof item[key] !== "string") return false;
     }
+    if (item.url !== undefined && !isValidHttpUrl(item.url)) return false;
     if (!isValidProgress(item.progress)) return false;
     itemIds.add(item.id);
   }

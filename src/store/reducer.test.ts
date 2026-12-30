@@ -93,6 +93,33 @@ describe("reducer", () => {
     expect(item.priority).toBe("high");
   });
 
+  it("stores a normalized item URL and clears it when the patch is empty", () => {
+    const withItem = reducer(baseState, {
+      type: "ADD_ITEM",
+      payload: { ...draft, url: "  https://example.com/visit  " },
+    });
+    const id = withItem.items[0].id;
+    expect(withItem.items[0].url).toBe("https://example.com/visit");
+
+    const updated = reducer(withItem, {
+      type: "UPDATE_ITEM",
+      payload: { id, patch: { url: "https://example.com/new" } },
+    });
+    expect(updated.items[0].url).toBe("https://example.com/new");
+
+    const cleared = reducer(updated, {
+      type: "UPDATE_ITEM",
+      payload: { id, patch: { url: "" } },
+    });
+    expect(cleared.items[0].url).toBeUndefined();
+
+    const ignored = reducer(baseState, {
+      type: "ADD_ITEM",
+      payload: { ...draft, url: "javascript:alert(1)" },
+    });
+    expect(ignored.items[0].url).toBeUndefined();
+  });
+
   it("does not move an item to an unknown list", () => {
     const withItem = reducer(baseState, { type: "ADD_ITEM", payload: draft });
     const updated = reducer(withItem, {

@@ -186,4 +186,54 @@ describe("AddItemDialog", () => {
     expect(onSubmit).toHaveBeenCalledOnce();
     expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("progress");
   });
+
+  it("validates an optional URL and submits a valid one", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<AddItemDialog open mode="add" lists={lists} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    await user.type(screen.getByLabelText(/^title/i), "Read Dune");
+    const urlInput = screen.getByLabelText(/^url/i);
+    await user.type(urlInput, "example.com/dune");
+    await user.click(screen.getByRole("button", { name: /add item/i }));
+
+    expect(screen.getByText("Enter a valid http:// or https:// URL.")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await user.clear(urlInput);
+    await user.type(urlInput, "https://example.com/dune?page=2");
+    await user.click(screen.getByRole("button", { name: /add item/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      listId: "list-1",
+      title: "Read Dune",
+      description: undefined,
+      url: "https://example.com/dune?page=2",
+      priority: "medium",
+      targetDate: undefined,
+    });
+  });
+
+  it("prefills a link in edit mode and omits it when cleared", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const item: BucketItem = {
+      id: "item-1",
+      listId: "list-1",
+      title: "Read Dune",
+      priority: "medium",
+      completed: false,
+      url: "https://example.com/dune",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    };
+    render(<AddItemDialog open mode="edit" initialValue={item} lists={lists} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    expect(screen.getByLabelText(/^url/i)).toHaveValue("https://example.com/dune");
+    await user.clear(screen.getByLabelText(/^url/i));
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    expect(onSubmit).toHaveBeenCalledOnce();
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("url");
+  });
 });

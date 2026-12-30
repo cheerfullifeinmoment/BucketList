@@ -13,6 +13,7 @@ import type {
   Theme,
 } from "../types";
 import { normalizeProgress } from "../utils/progress";
+import { normalizeHttpUrl } from "../utils/url";
 
 export const STORAGE_KEY = "bucketlist:state";
 /** Earlier releases stored a v1 state under this key; it is read once and never written. */
@@ -100,6 +101,7 @@ function normalizeItem(raw: unknown, strict: boolean): BucketItem | null {
     completedAt,
     targetDate,
     progress,
+    url,
   } = raw;
 
   if (typeof id !== "string" || !id) return null;
@@ -116,6 +118,16 @@ function normalizeItem(raw: unknown, strict: boolean): BucketItem | null {
     if (!normalizedProgress && strict) return null;
   }
 
+  let normalizedUrl: string | undefined;
+  if (url !== undefined && url !== null) {
+    if (typeof url !== "string") {
+      if (strict) return null;
+    } else {
+      normalizedUrl = normalizeHttpUrl(url);
+      if (url.trim() && !normalizedUrl && strict) return null;
+    }
+  }
+
   return {
     id,
     listId,
@@ -125,6 +137,7 @@ function normalizeItem(raw: unknown, strict: boolean): BucketItem | null {
     createdAt,
     updatedAt,
     ...(typeof description === "string" ? { description } : {}),
+    ...(normalizedUrl ? { url: normalizedUrl } : {}),
     ...(typeof completedAt === "string" ? { completedAt } : {}),
     ...(typeof targetDate === "string" ? { targetDate } : {}),
     ...(normalizedProgress ? { progress: normalizedProgress } : {}),

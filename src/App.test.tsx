@@ -37,8 +37,13 @@ describe("App list workflow", () => {
     await user.click(screen.getByRole("button", { name: /add your first item/i }));
     let itemDialog = screen.getByRole("dialog");
     await user.type(within(itemDialog).getByLabelText(/^title/i), "肖申克的救赎");
+    await user.type(within(itemDialog).getByLabelText(/^url/i), "https://example.com/shawshank");
     await user.click(within(itemDialog).getByRole("button", { name: /^add item$/i }));
     expect(await screen.findByRole("heading", { name: "肖申克的救赎" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "https://example.com/shawshank" })).toHaveAttribute(
+      "href",
+      "https://example.com/shawshank",
+    );
 
     await user.click(screen.getByRole("button", { name: /^add item$/i }));
     itemDialog = screen.getByRole("dialog");

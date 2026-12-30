@@ -28,6 +28,7 @@ const validState = {
       id: "item-1",
       listId: "list-1",
       title: "Dune",
+      url: "https://example.com/dune",
       priority: "medium",
       completed: false,
       progress: { start: 0, end: 100, current: 23 },
@@ -95,6 +96,12 @@ describe("validateState", () => {
     expect(validateState(validState)).toBe(true);
   });
 
+  it("accepts the expanded built-in cover set", () => {
+    for (const cover of ["desert", "alpine", "city", "meadow", "lighthouse", "library"]) {
+      expect(validateState({ ...validState, lists: [{ ...validState.lists[0], cover }] })).toBe(true);
+    }
+  });
+
   it("accepts legacy v4 states without a palette", () => {
     const { palette: _palette, ...legacyState } = validState;
     expect(validateState(legacyState)).toBe(true);
@@ -120,6 +127,11 @@ describe("validateState", () => {
       }),
     ).toBe(false);
     expect(validateState({ ...validState, items: [{ ...validState.items[0], priority: "urgent" }] })).toBe(false);
+    expect(validateState({ ...validState, items: [{ ...validState.items[0], url: "javascript:alert(1)" }] })).toBe(
+      false,
+    );
+    expect(validateState({ ...validState, items: [{ ...validState.items[0], url: "example.com" }] })).toBe(false);
+    expect(validateState({ ...validState, items: [{ ...validState.items[0], url: "ftp://example.com" }] })).toBe(false);
   });
 
   it("rejects invalid progress ranges", () => {

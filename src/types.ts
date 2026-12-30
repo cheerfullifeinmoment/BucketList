@@ -6,7 +6,19 @@ export type ColorTheme = "terracotta" | "indigo" | "plum" | "pine";
 
 export type Language = "en" | "zh";
 
-export type CoverId = "aurora" | "sunrise" | "lagoon" | "forest" | "blossom" | "cosmos";
+export type CoverId =
+  | "aurora"
+  | "sunrise"
+  | "lagoon"
+  | "forest"
+  | "blossom"
+  | "cosmos"
+  | "desert"
+  | "alpine"
+  | "city"
+  | "meadow"
+  | "lighthouse"
+  | "library";
 
 export interface GoalList {
   id: string;
@@ -29,6 +41,8 @@ export interface BucketItem {
   listId: string;
   title: string;
   description?: string;
+  /** Optional external link, always stored as a validated http(s) URL. */
+  url?: string;
   priority: Priority;
   completed: boolean;
   completedAt?: string;
@@ -42,6 +56,7 @@ export interface ItemDraft {
   listId: string;
   title: string;
   description?: string;
+  url?: string;
   priority: Priority;
   targetDate?: string;
   progress?: ItemProgress;
@@ -51,6 +66,7 @@ export interface ItemPatch {
   listId?: string;
   title?: string;
   description?: string;
+  url?: string;
   priority?: Priority;
   targetDate?: string;
   /** `null` clears the numeric progress range. */

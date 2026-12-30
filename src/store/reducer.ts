@@ -12,6 +12,7 @@ import type {
 } from "../types";
 import { createId } from "../utils/ids";
 import { isRangeComplete, normalizeProgress } from "../utils/progress";
+import { normalizeHttpUrl } from "../utils/url";
 
 export type BucketListAction =
   | { type: "ADD_ITEM"; payload: ItemDraft }
@@ -77,11 +78,12 @@ export function reducer(state: PersistedState, action: BucketListAction): Persis
     }
 
     case "ADD_ITEM": {
-      const { listId, title, description, priority, targetDate, progress: rawProgress } = action.payload;
+      const { listId, title, description, url, priority, targetDate, progress: rawProgress } = action.payload;
       if (!state.lists.some((list) => list.id === listId)) return state;
       const timestamp = nowIso();
       const progress = rawProgress ? normalizeProgress(rawProgress, true) : undefined;
       const completed = progress ? isRangeComplete(progress) : false;
+      const normalizedUrl = normalizeHttpUrl(url);
       const item: BucketItem = {
         id: createId(),
         listId,
@@ -92,6 +94,7 @@ export function reducer(state: PersistedState, action: BucketListAction): Persis
         updatedAt: timestamp,
         ...(completed ? { completedAt: timestamp } : {}),
         ...(description?.trim() ? { description: description.trim() } : {}),
+        ...(normalizedUrl ? { url: normalizedUrl } : {}),
         ...(targetDate ? { targetDate } : {}),
         ...(progress ? { progress } : {}),
       };
@@ -115,6 +118,13 @@ export function reducer(state: PersistedState, action: BucketListAction): Persis
             const trimmed = patch.description.trim();
             if (trimmed) updated.description = trimmed;
             else delete updated.description;
+          }
+          if (patch.url !== undefined) {
+            if (!patch.url.trim()) delete updated.url;
+            else {
+              const normalizedUrl = normalizeHttpUrl(patch.url);
+              if (normalizedUrl) updated.url = normalizedUrl;
+            }
           }
           if (patch.targetDate !== undefined) {
             if (patch.targetDate) updated.targetDate = patch.targetDate;

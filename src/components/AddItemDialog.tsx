@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PRIORITIES, PRIORITY_LABEL_KEYS } from "../constants/priorities";
 import { useI18n } from "../i18n/useI18n";
 import type { BucketItem, ItemDraft, ItemProgress, Priority } from "../types";
+import { normalizeHttpUrl } from "../utils/url";
 
 interface ListOption {
   id: string;
@@ -22,6 +23,7 @@ interface AddItemDialogProps {
 interface FormErrors {
   title?: string;
   description?: string;
+  url?: string;
   listId?: string;
   progress?: string;
 }
@@ -54,6 +56,7 @@ export function AddItemDialog({
   const { t } = useI18n();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [url, setUrl] = useState("");
   const [listId, setListId] = useState("");
   const [priority, setPriority] = useState<Priority>("medium");
   const [targetDate, setTargetDate] = useState("");
@@ -74,6 +77,7 @@ export function AddItemDialog({
     if (!open) return;
     setTitle(initialValue?.title ?? "");
     setDescription(initialValue?.description ?? "");
+    setUrl(initialValue?.url ?? "");
     setListId(initialValue?.listId ?? defaultListId ?? lists[0]?.id ?? "");
     setPriority(initialValue?.priority ?? "medium");
     setTargetDate(initialValue?.targetDate ?? "");
@@ -129,11 +133,17 @@ export function AddItemDialog({
     event.preventDefault();
     const trimmedTitle = title.trim();
     const trimmedDescription = description.trim();
+    const trimmedUrl = url.trim();
     const nextErrors: FormErrors = {};
 
     if (!trimmedTitle) nextErrors.title = t("itemDialog.titleRequired");
     else if (trimmedTitle.length > 80) nextErrors.title = t("itemDialog.titleTooLong");
     if (trimmedDescription.length > 280) nextErrors.description = t("itemDialog.descriptionTooLong");
+    let normalizedUrl: string | undefined;
+    if (trimmedUrl) {
+      normalizedUrl = normalizeHttpUrl(trimmedUrl);
+      if (!normalizedUrl) nextErrors.url = t("itemDialog.urlInvalid");
+    }
     if (!lists.some((list) => list.id === listId)) nextErrors.listId = t("itemDialog.listRequired");
 
     let progress: ItemProgress | undefined;
@@ -159,12 +169,14 @@ export function AddItemDialog({
     }
 
     setErrors(nextErrors);
-    if (nextErrors.title || nextErrors.description || nextErrors.listId || nextErrors.progress) return;
+    if (nextErrors.title || nextErrors.description || nextErrors.url || nextErrors.listId || nextErrors.progress)
+      return;
 
     onSubmit({
       listId,
       title: trimmedTitle,
       description: trimmedDescription || undefined,
+      ...(normalizedUrl ? { url: normalizedUrl } : {}),
       priority,
       targetDate: targetDate || undefined,
       ...(progress ? { progress } : {}),
@@ -183,7 +195,7 @@ export function AddItemDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="item-dialog-title"
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[1.5rem] border border-paper-line/80 bg-paper-card p-6 shadow-modal  "
+        className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-[1.5rem] border border-paper-line/80 bg-paper-card p-6 shadow-modal  "
       >
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -250,7 +262,35 @@ export function AddItemDialog({
                 {errors.description}
               </p>
             )}
-            <p className="mt-1 text-right text-xs text-ink-faint">{description.length}/280</p>
+            <p className="mt-1 text-right text-xs text-ink-soft">{description.length}/280</p>
+          </div>
+
+          <div>
+            <label htmlFor="item-url" className="block text-sm font-medium text-ink ">
+              {t("itemDialog.urlLabel")}
+            </label>
+            <input
+              id="item-url"
+              name="url"
+              type="url"
+              inputMode="url"
+              autoComplete="url"
+              spellCheck={false}
+              value={url}
+              onChange={(event) => setUrl(event.target.value)}
+              placeholder={t("itemDialog.urlPlaceholder")}
+              aria-invalid={Boolean(errors.url)}
+              aria-describedby={errors.url ? "item-url-help item-url-error" : "item-url-help"}
+              className={inputClass(Boolean(errors.url))}
+            />
+            <p id="item-url-help" className="mt-1 text-xs leading-relaxed text-ink-soft ">
+              {t("itemDialog.urlHelp")}
+            </p>
+            {errors.url && (
+              <p id="item-url-error" className="mt-1 text-sm text-red-600 dark:text-red-400">
+                {errors.url}
+              </p>
+            )}
           </div>
 
           <fieldset
