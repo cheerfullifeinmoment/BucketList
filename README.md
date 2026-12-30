@@ -65,7 +65,7 @@ In the add/edit item dialog, fill the optional **Start / End / Current** fields 
 - The download button exports `{ version: 4, lists, items, theme, palette, language }` as a dated JSON file (items may include `progress: { start, end, current? }`). The upload button imports a backup: v4 files are validated strictly (valid language, valid progress ranges, and any malformed entry, duplicate id, orphan item or unknown cover rejects the whole file), v1/v2/v3 backups are upgraded to v4 (v3 keeps its stored language; v1/v2 keep the current UI language when they have none), and the current data is replaced only after you confirm.
 - If saving fails (quota exceeded, storage blocked, private mode), a warning tells you to export a backup before closing the tab.
 - Persistent storage is not a backup: clearing site data, using another browser/device, or uninstalling the browser still removes it. Export a JSON backup regularly and keep it somewhere safe.
-- Cloud sync is not a versioned backup by default: it keeps one current document per owner, and resolving a conflict with “Overwrite cloud with this browser” replaces the cloud copy. Keep periodic JSON exports if you want history.
+- Cloud sync keeps automatic version backups before overwriting a changed cloud document (see [Cloud sync](#cloud-sync-optional)). They are not pruned automatically and there is no restore button; download a backup and import it with **Import backup** to restore. Periodic JSON exports remain a simple portable safeguard.
 
 ## Cloud sync (optional)
 
