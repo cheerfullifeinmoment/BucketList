@@ -13,7 +13,7 @@ export interface BucketListContextValue {
   stats: BucketStats;
   /** True when the last attempt to persist state to localStorage failed. */
   storageError: boolean;
-  /** Optional cloud sync state; unavailable hides the indicator locally. */
+  /** Optional cloud sync state, shown in the header and list-detail top bar. */
   cloudSync: CloudSyncState;
   dispatch: Dispatch<BucketListAction>;
 }

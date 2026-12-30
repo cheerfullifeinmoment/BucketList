@@ -157,7 +157,7 @@ export function useCloudSync(state: PersistedState, dispatch: Dispatch<BucketLis
     }
     pushingRef.current = true;
     queuedRef.current = false;
-    updateStatus("syncing");
+    if (statusRef.current !== "offline") updateStatus("syncing");
     const outcome = await putCloudState(snapshot, etag);
     pushingRef.current = false;
     if (!mountedRef.current) return;
@@ -320,6 +320,7 @@ export function useCloudSync(state: PersistedState, dispatch: Dispatch<BucketLis
     if (!meta) return;
     if (hashState(state) === meta.hash) return;
     if (statusRef.current === "unavailable" || statusRef.current === "error") return;
+    if (statusRef.current !== "offline") updateStatus("syncing");
     schedulePushRef.current(PUSH_DEBOUNCE_MS);
   }, [state]);
 

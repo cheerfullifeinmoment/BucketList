@@ -20,6 +20,7 @@ A private, local-first bucket list app built with React, Vite, TypeScript, and T
 - Search, status filter, and sort inside each list
 - **Four paper-and-ink palettes** (terracotta, indigo, plum and pine), each with light and dark variants plus a system appearance mode, remembered in your data and applied to the signed-in app and auth pages
 - **Browser-first persistence**: every change saves to `localStorage` immediately (works offline and without a backend), with a best-effort persistent-storage request and a save-failure warning; cloud sync runs alongside it
+- **Installable home-screen icon**: dedicated paper-journal icon, web app manifest and Apple touch icon so adding the site to an iPhone Home Screen no longer falls back to a generated letter tile
 - Export/import JSON backups from the header remain available as a manual backup and for moving data between accounts (schema v4; legacy v1/v2/v3 backups are upgraded on import)
 - Flushes pending writes when the tab is hidden or closed
 - Accessible dialogs, keyboard support, reduced-motion support, and a responsive mobile-first layout
@@ -78,7 +79,7 @@ Cloud sync stores **one JSON document per owner** — the same `{ version: 4, li
 - Every request is authenticated by SWA; the function reads `x-ms-client-principal`, requires the `owner` role, and stores the document at `<prefix>/users/<sha256(userId)>/state.json`. The container stays private; the connection string exists only in server-side app settings.
 - `localStorage` remains immediate and offline-first; a change is pushed about one second after you stop editing. The cloud document is read when the app starts and on reconnect/visibility changes.
 - `bucketlist:sync` in localStorage records the last synced ETag and content hash. If the cloud is empty, your local data is uploaded. A fresh browser with no local data adopts the cloud copy. If both sides have data but there is no sync record, you choose which copy to keep. If the cloud changed while this browser also has unsynced edits, a conflict dialog offers **Use cloud data** or **Overwrite cloud with this browser**.
-- A small cloud badge shows **synced / syncing / offline / conflict / error** in the overview hero and list-detail top bar. It is hidden when the API is unavailable, so plain `npm run dev` remains a silent pure-local mode.
+- A labeled cloud badge shows **checking / saving / synced / local only / offline / conflict / error** in the overview masthead and list-detail top bar. The status switches to "Saving…" as soon as a local edit is detected, so "Synced" always means the current document reached the cloud. The badge is visible even when the API is unavailable; plain `npm run dev` therefore shows **Local only**.
 - Export/import JSON remains available as a manual backup and for moving data between unrelated accounts.
 
 ![Cloud sync conflict dialog](./docs/screenshots/cloud-conflict.png)
@@ -100,7 +101,7 @@ npm run dev:full
 
 - `npm run dev:full` starts Azurite (Blob on `127.0.0.1:10000`), the Functions API on `127.0.0.1:7071`, and Vite on `http://localhost:5173`; Vite proxies `/api` to the local API.
 - The local API uses the Azurite container `bucketlist-dev` and prefix `dev`. `BUCKETLIST_DEV_AUTH_BYPASS=true` in the gitignored local settings simulates the `owner` account and is ignored in Azure environments.
-- `npm run dev` remains pure-local: no login, no API, no cloud requests, and the badge stays hidden.
+- `npm run dev` remains pure-local: no login and no API; the cloud badge shows **Local only**.
 - Local data is isolated from production: Azurite/`dev` versus your Azure Storage account/`prod`. Never point `api/local.settings.json` at the production connection string.
 
 ### Azure resources and deployment

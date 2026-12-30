@@ -364,7 +364,7 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 | `ThemeToggle`        | Cycles light → dark → system                                                                                                          | —                                                                  |
 | `LanguageToggle`     | Switches English ↔ 中文, shows the current language (`EN` / `中文`)                                                                   | — (reads context)                                                  |
 | `AuthMenu`           | In production builds, reads `/.auth/me` and shows the signed-in account + sign-out link; hidden locally                               | — (reads context)                                                  |
-| `CloudSyncStatus`    | Cloud badge: synced / syncing / offline / conflict / error; hidden when the API is unavailable; used in the hero and list detail      | — (reads context)                                                  |
+| `CloudSyncStatus`    | Labeled cloud badge: checking / saving / synced / local only / offline / conflict / error; used in the masthead and list detail       | `showTextOnMobile` (optional)                                      |
 | `CloudSyncDialog`    | Alert dialog for first-sync and update conflicts: cloud vs local counts, use cloud / overwrite cloud                                  | — (reads context)                                                  |
 
 **Card interactions:** complete checkbox (optimistic instant + confetti unless reduced motion), hover/focus reveals edit/delete on items; list cards are opened by clicking anywhere on the card, with edit/delete icon buttons overlaid on the cover.
@@ -564,7 +564,7 @@ Cloud sync is optional and only activates when `/api/state` is reachable. It kee
   - same ETag → push only if local content changed; otherwise synced;
   - new ETag → adopt cloud if local is unchanged since the last sync; otherwise an `update` conflict.
 - Adopting cloud data dispatches `IMPORT_STATE`; conflicts open `CloudSyncDialog` with list/item counts and two choices: **Use cloud data** (import the remote document) or **Overwrite cloud with this browser** (conditional PUT with the remote ETag). There is no automatic merge; after resolving, the local sync record is updated and the local copy continues as usual.
-- Statuses: `checking` (hidden), `unavailable` (hidden when the API is missing), `syncing`, `synced`, `offline`, `conflict`, `error`. `CloudSyncStatus` is rendered in the overview hero and list-detail top bar. A plain Vite dev server without the API leaves cloud sync silent and local-only.
+- Statuses: `checking`, `unavailable` (shown as **Local only**), `syncing` (shown as **Saving…**), `synced`, `offline`, `conflict`, `error`. `CloudSyncStatus` is rendered in the overview masthead and list-detail top bar; a local edit flips the label to **Saving…** immediately, before the one-second push debounce completes. The list-detail top bar keeps the short label visible on mobile as well.
 - The client never sees the storage connection string, and the API requires the same `owner` role; the feature is scoped to the existing single-user deployment.
 
 ### Local development

@@ -7,6 +7,11 @@
     { "route": "/.auth/login/twitter", "statusCode": 404 },
     { "route": "/.auth/login/x", "statusCode": 404 },
     { "route": "/.auth/*", "allowedRoles": ["anonymous"] },
+    { "route": "/manifest.webmanifest", "allowedRoles": ["anonymous"] },
+    { "route": "/icons/*", "allowedRoles": ["anonymous"] },
+    { "route": "/apple-touch-icon.png", "allowedRoles": ["anonymous"] },
+    { "route": "/favicon.ico", "allowedRoles": ["anonymous"] },
+    { "route": "/favicon-32x32.png", "allowedRoles": ["anonymous"] },
     { "route": "/*", "allowedRoles": ["owner"] }
   ],
   "responseOverrides": {

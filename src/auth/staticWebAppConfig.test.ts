@@ -44,6 +44,19 @@ describe("Azure Static Web Apps auth config", () => {
     expect(config.responseOverrides?.["403"]).toEqual({ rewrite: "/auth/unauthorized.html" });
   });
 
+  it("serves the icon and manifest assets anonymously while keeping the app owner-only", () => {
+    for (const route of [
+      "/manifest.webmanifest",
+      "/icons/*",
+      "/apple-touch-icon.png",
+      "/favicon.ico",
+      "/favicon-32x32.png",
+    ]) {
+      expect(config.routes.find((rule) => rule.route === route)?.allowedRoles).toEqual(["anonymous"]);
+    }
+    expect(config.routes.find((rule) => rule.route === "/*")?.allowedRoles).toEqual(["owner"]);
+  });
+
   it("ships login and unauthorized pages that use Microsoft sign-in and can sign out", () => {
     expect(loginHtml).toContain("/.auth/login/aad");
     expect(loginHtml).toContain("/auth/auth.css");

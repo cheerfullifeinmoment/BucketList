@@ -197,7 +197,7 @@ function BucketListView() {
                 {t("list.back")}
               </button>
               <div className="flex items-center gap-3">
-                <CloudSyncStatus />
+                <CloudSyncStatus showTextOnMobile />
                 <BrandMark className="text-ink-soft" />
               </div>
             </div>

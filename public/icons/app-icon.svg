@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#bd5c37"/>
+      <stop offset="0.55" stop-color="#a6472c"/>
+      <stop offset="1" stop-color="#7c2e1d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.2" cy="0.14" r="0.86">
+      <stop offset="0" stop-color="#f09a6a" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#f09a6a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fffaf0"/>
+      <stop offset="1" stop-color="#f1e2c8"/>
+    </linearGradient>
+    <linearGradient id="spine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ecdcc1"/>
+      <stop offset="1" stop-color="#dcc4a0"/>
+    </linearGradient>
+    <filter id="card-shadow" x="-20%" y="-15%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="26" stdDeviation="28" flood-color="#35100a" flood-opacity="0.4"/>
+    </filter>
+    <clipPath id="card-clip">
+      <rect x="292" y="192" width="440" height="640" rx="54"/>
+    </clipPath>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#background)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+
+  <g fill="#ffe8c4" opacity="0.22">
+    <circle cx="170" cy="188" r="7"/>
+    <circle cx="850" cy="804" r="8"/>
+    <circle cx="828" cy="232" r="5"/>
+    <circle cx="224" cy="844" r="5"/>
+  </g>
+
+  <g filter="url(#card-shadow)">
+    <rect x="292" y="192" width="440" height="640" rx="54" fill="url(#paper)"/>
+  </g>
+  <g clip-path="url(#card-clip)">
+    <rect x="292" y="192" width="66" height="640" fill="url(#spine)"/>
+    <rect x="356" y="192" width="2" height="640" fill="#d2b791" opacity="0.7"/>
+    <g fill="#b18860" opacity="0.62">
+      <rect x="310" y="276" width="34" height="7" rx="3.5"/>
+      <rect x="310" y="366" width="34" height="7" rx="3.5"/>
+      <rect x="310" y="456" width="34" height="7" rx="3.5"/>
+      <rect x="310" y="546" width="34" height="7" rx="3.5"/>
+      <rect x="310" y="636" width="34" height="7" rx="3.5"/>
+      <rect x="310" y="726" width="34" height="7" rx="3.5"/>
+    </g>
+  </g>
+
+  <path
+    d="M544 350 C 558 434 604 466 690 500 C 604 534 558 566 544 650 C 530 566 484 534 398 500 C 484 466 530 434 544 350 Z"
+    fill="#a6472c"
+  />
+  <path
+    d="M676 278 C 681 300 691 309 714 314 C 691 319 681 328 676 350 C 671 328 661 319 638 314 C 661 309 671 300 676 278 Z"
+    fill="#d49a4f"
+  />
+  <g fill="#d8a15b">
+    <rect x="450" y="708" width="188" height="7" rx="3.5" opacity="0.82"/>
+    <rect x="488" y="731" width="112" height="5" rx="2.5" opacity="0.55"/>
+  </g>
+</svg>
