@@ -10,6 +10,14 @@ const lists = [
 ];
 
 describe("AddItemDialog", () => {
+  it("defaults new items to low priority", () => {
+    render(<AddItemDialog open mode="add" lists={lists} onClose={vi.fn()} onSubmit={vi.fn()} />);
+
+    expect(screen.getByRole("radio", { name: "Low" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: "Medium" })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("radio", { name: "High" })).toHaveAttribute("aria-checked", "false");
+  });
+
   it("shows a validation error when the title is empty", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
@@ -129,7 +137,7 @@ describe("AddItemDialog", () => {
       listId: "list-1",
       title: "Read Dune",
       description: undefined,
-      priority: "medium",
+      priority: "low",
       targetDate: undefined,
       progress: { start: 0, end: 100, current: 23 },
     });
@@ -209,7 +217,7 @@ describe("AddItemDialog", () => {
       title: "Read Dune",
       description: undefined,
       url: "https://example.com/dune?page=2",
-      priority: "medium",
+      priority: "low",
       targetDate: undefined,
     });
   });

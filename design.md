@@ -438,7 +438,7 @@ Single reducer owns all domain state. Components dispatch actions; selectors der
 
 - **Overview → list**: click a list card (entire card is a button labelled `Open list "<title>"`); hover/focus lifts the card and zooms the cover slightly. Edit/delete icon buttons sit on the cover and don't trigger opening.
 - **New list**: opens `ListDialog` (name, optional description, six-cover radio grid). Created list appears first in the grid and animates in.
-- **Add item flow**: `AddItemDialog` with title (required), description, list select (defaults to the open list), target date, priority and an optional progress range (start, end, current). Enter submits; Esc/overlay closes; focus trapped; title autofocused.
+- **Add item flow**: `AddItemDialog` with title (required), description, list select (defaults to the open list), target date, priority (defaults to low for a new item; edits keep the saved value) and an optional progress range (start, end, current). Enter submits; Esc/overlay closes; focus trapped; title autofocused.
 - **Numeric progress flow:** fill start `0`, end `100`, current `23` → the card shows `23 / 100` and a 23% bar; the list and overall progress include that fraction. Editing current to `100` marks the item complete automatically; ticking the checkbox jumps current to `end`, unticking resets it to `start`. Clearing the range fields removes the range while keeping the item.
 - **Complete flow:** checkbox triggers subtle check animation + confetti burst (respects `prefers-reduced-motion`); progress ring/bars update.
 - **Delete flows:** item delete asks confirmation; list delete asks confirmation and states how many items will be deleted with it.

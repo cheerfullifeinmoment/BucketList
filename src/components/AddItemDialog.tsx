@@ -28,6 +28,8 @@ interface FormErrors {
   progress?: string;
 }
 
+const DEFAULT_PRIORITY: Priority = "low";
+
 function inputClass(hasError: boolean): string {
   return [
     "mt-1 block w-full rounded-xl border bg-paper-card px-3.5 py-2.5 text-base text-ink shadow-sm transition placeholder:text-ink-faint focus:outline-none focus:ring-2 sm:text-sm   ",
@@ -58,7 +60,7 @@ export function AddItemDialog({
   const [description, setDescription] = useState("");
   const [url, setUrl] = useState("");
   const [listId, setListId] = useState("");
-  const [priority, setPriority] = useState<Priority>("medium");
+  const [priority, setPriority] = useState<Priority>(DEFAULT_PRIORITY);
   const [targetDate, setTargetDate] = useState("");
   const [startValue, setStartValue] = useState("");
   const [endValue, setEndValue] = useState("");
@@ -79,7 +81,7 @@ export function AddItemDialog({
     setDescription(initialValue?.description ?? "");
     setUrl(initialValue?.url ?? "");
     setListId(initialValue?.listId ?? defaultListId ?? lists[0]?.id ?? "");
-    setPriority(initialValue?.priority ?? "medium");
+    setPriority(initialValue?.priority ?? DEFAULT_PRIORITY);
     setTargetDate(initialValue?.targetDate ?? "");
     const progress = initialValue?.progress;
     setStartValue(progress ? String(progress.start) : "");
