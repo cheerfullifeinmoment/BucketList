@@ -12,10 +12,18 @@ function getPrefix(env = process.env) {
   return trimmed || DEFAULT_PREFIX;
 }
 
-function getUserBlobName(userId, env = process.env) {
+function getUserHash(userId) {
   if (typeof userId !== "string" || !userId) throw new Error("userId is required");
-  const hash = createHash("sha256").update(userId).digest("hex");
-  return `${getPrefix(env)}/users/${hash}/state.json`;
+  return createHash("sha256").update(userId).digest("hex");
 }
 
-module.exports = { getContainerName, getPrefix, getUserBlobName };
+function getUserBlobName(userId, env = process.env) {
+  return `${getPrefix(env)}/users/${getUserHash(userId)}/state.json`;
+}
+
+function getBackupBlobName(userId, stamp, env = process.env) {
+  if (typeof stamp !== "string" || !stamp) throw new Error("backup stamp is required");
+  return `${getPrefix(env)}/backups/users/${getUserHash(userId)}/state-${stamp}.json`;
+}
+
+module.exports = { getContainerName, getPrefix, getUserBlobName, getBackupBlobName };

@@ -1,5 +1,6 @@
 const { BlobServiceClient } = require("@azure/storage-blob");
-const { getContainerName, getUserBlobName } = require("./paths");
+const { randomBytes } = require("node:crypto");
+const { getBackupBlobName, getContainerName, getUserBlobName } = require("./paths");
 
 function getConnectionString(env = process.env) {
   const value = env.BUCKETLIST_STORAGE_CONNECTION || env.AzureWebJobsStorage;
@@ -25,8 +26,36 @@ async function streamToString(readableStream) {
   return text;
 }
 
-async function readState(userId, env = process.env) {
-  const blob = getStateBlobClient(userId, env);
+function getBackupStamp(date = new Date()) {
+  return `${date.toISOString().replace(/[:.]/g, "-")}-${randomBytes(4).toString("hex")}`;
+}
+
+function canonicalize(value) {
+  if (Array.isArray(value)) return value.map(canonicalize);
+  if (value && typeof value === "object") {
+    const result = {};
+    for (const key of Object.keys(value).sort()) {
+      const entry = value[key];
+      if (entry !== undefined) result[key] = canonicalize(entry);
+    }
+    return result;
+  }
+  return value;
+}
+
+function canonicalJson(value) {
+  return JSON.stringify(canonicalize(value));
+}
+
+function conflictError(code) {
+  const error = new Error(code === "BlobAlreadyExists" ? "Blob already exists" : "ETag mismatch");
+  error.code = code;
+  error.statusCode = code === "BlobAlreadyExists" ? 409 : 412;
+  return error;
+}
+
+async function readState(userId, env = process.env, container = getContainerClient(env)) {
+  const blob = container.getBlockBlobClient(getUserBlobName(userId, env));
   try {
     const response = await blob.download();
     const body = await streamToString(response.readableStreamBody);
@@ -43,18 +72,40 @@ async function readState(userId, env = process.env) {
   }
 }
 
-async function writeState(userId, state, etag, env = process.env) {
-  const container = getContainerClient(env);
+async function writeState(userId, state, etag, env = process.env, container = getContainerClient(env)) {
   // Convenient for local Azurite; in Azure the container should already exist and be private.
   await container.createIfNotExists();
   const blob = container.getBlockBlobClient(getUserBlobName(userId, env));
+  const current = await readState(userId, env, container);
+  const hasEtag = Boolean(etag);
+
+  if (hasEtag) {
+    if (!current.etag || current.etag !== etag) throw conflictError("ConditionNotMet");
+  } else if (current.state !== null) {
+    throw conflictError("BlobAlreadyExists");
+  }
+
+  let backupName = null;
+  if (current.state !== null) {
+    if (canonicalJson(current.state) === canonicalJson(state)) {
+      return { etag: current.etag, updatedAt: current.updatedAt, backupName: null };
+    }
+
+    backupName = getBackupBlobName(userId, getBackupStamp(), env);
+    const backupBlob = container.getBlockBlobClient(backupName);
+    const backupBody = JSON.stringify(current.state);
+    await backupBlob.upload(backupBody, Buffer.byteLength(backupBody), {
+      blobHTTPHeaders: { blobContentType: "application/json; charset=utf-8" },
+    });
+  }
+
   const body = JSON.stringify(state);
-  const conditions = etag ? { ifMatch: etag } : { ifNoneMatch: "*" };
+  const conditions = hasEtag ? { ifMatch: etag } : { ifNoneMatch: "*" };
   const result = await blob.upload(body, Buffer.byteLength(body), {
     blobHTTPHeaders: { blobContentType: "application/json; charset=utf-8" },
     conditions,
   });
-  return { etag: result.etag ?? null, updatedAt: new Date().toISOString() };
+  return { etag: result.etag ?? null, updatedAt: new Date().toISOString(), backupName };
 }
 
 module.exports = { getConnectionString, getContainerClient, getStateBlobClient, readState, writeState };

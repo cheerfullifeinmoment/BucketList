@@ -1,11 +1,13 @@
 // @vitest-environment node
 import { createRequire } from "node:module";
+import { Readable } from "node:stream";
 import { describe, expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
 const { parsePrincipal, isOwner, getPrincipal } = require("../src/lib/auth.js");
 const { validateState } = require("../src/lib/validate.js");
-const { getUserBlobName, getContainerName, getPrefix } = require("../src/lib/paths.js");
+const { getBackupBlobName, getUserBlobName, getContainerName, getPrefix } = require("../src/lib/paths.js");
+const { writeState } = require("../src/lib/store.js");
 
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64");
 
@@ -154,7 +156,131 @@ describe("blob paths", () => {
     expect(getContainerName(env)).toBe("my-container");
     expect(getPrefix(env)).toBe("dev");
     expect(blobName).toMatch(/^dev\/users\/[a-f0-9]{64}\/state\.json$/);
+    expect(getBackupBlobName("user@example.com", "2026-12-30T14-22-31-123Z-abcd1234", env)).toMatch(
+      /^dev\/backups\/users\/[a-f0-9]{64}\/state-2026-12-30T14-22-31-123Z-abcd1234\.json$/,
+    );
     expect(blobName).not.toContain("user@example.com");
     expect(() => getUserBlobName("", env)).toThrow();
+  });
+});
+
+function createFakeContainer(initialBlobs = {}) {
+  const blobs = new Map();
+  let revision = 100;
+  const uploads = [];
+
+  for (const [name, value] of Object.entries(initialBlobs)) {
+    blobs.set(name, {
+      body: JSON.stringify(value.state),
+      etag: value.etag,
+      lastModified: new Date("2026-12-30T10:00:00.000Z"),
+    });
+  }
+
+  return {
+    blobs,
+    uploads,
+    async createIfNotExists() {},
+    getBlockBlobClient(name) {
+      return {
+        async download() {
+          const entry = blobs.get(name);
+          if (!entry) {
+            const error = new Error("BlobNotFound");
+            error.statusCode = 404;
+            error.code = "BlobNotFound";
+            throw error;
+          }
+          return {
+            etag: entry.etag,
+            lastModified: entry.lastModified,
+            readableStreamBody: Readable.from([Buffer.from(entry.body, "utf8")]),
+          };
+        },
+        async upload(body, _length, options = {}) {
+          const existing = blobs.get(name);
+          if (options.conditions?.ifNoneMatch === "*" && existing) {
+            const error = new Error("BlobAlreadyExists");
+            error.statusCode = 409;
+            error.code = "BlobAlreadyExists";
+            throw error;
+          }
+          if (options.conditions?.ifMatch && (!existing || existing.etag !== options.conditions.ifMatch)) {
+            const error = new Error("ConditionNotMet");
+            error.statusCode = 412;
+            error.code = "ConditionNotMet";
+            throw error;
+          }
+          const etag = `"e${++revision}"`;
+          blobs.set(name, {
+            body: typeof body === "string" ? body : Buffer.from(body).toString("utf8"),
+            etag,
+            lastModified: new Date("2026-12-30T12:00:00.000Z"),
+          });
+          uploads.push({ name, etag });
+          return { etag };
+        },
+      };
+    },
+  };
+}
+
+describe("state backups", () => {
+  const env = { BUCKETLIST_STORAGE_PREFIX: "test" };
+  const userId = "owner-1";
+  const stateName = getUserBlobName(userId, env);
+  const updatedState = { ...validState, theme: "dark" };
+
+  it("does not create a backup for a brand-new state", async () => {
+    const container = createFakeContainer();
+
+    const result = await writeState(userId, validState, null, env, container);
+
+    expect(result.etag).toBeTruthy();
+    expect(result.backupName).toBeNull();
+    expect(container.uploads.map((upload) => upload.name)).toEqual([stateName]);
+  });
+
+  it("copies the previous state into a dated backup before overwriting it", async () => {
+    const container = createFakeContainer({ [stateName]: { state: validState, etag: '"v1"' } });
+
+    const result = await writeState(userId, updatedState, '"v1"', env, container);
+
+    expect(result.backupName).toMatch(
+      /^test\/backups\/users\/[a-f0-9]{64}\/state-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-[a-f0-9]{8}\.json$/,
+    );
+    expect(JSON.parse(container.blobs.get(result.backupName).body)).toEqual(validState);
+    expect(JSON.parse(container.blobs.get(stateName).body)).toEqual(updatedState);
+    expect(container.uploads.map((upload) => upload.name)).toEqual([result.backupName, stateName]);
+  });
+
+  it("skips backup and overwrite when the content is unchanged", async () => {
+    const container = createFakeContainer({ [stateName]: { state: validState, etag: '"v1"' } });
+
+    const result = await writeState(userId, { ...validState }, '"v1"', env, container);
+
+    expect(result.etag).toBe('"v1"');
+    expect(result.backupName).toBeNull();
+    expect(container.uploads).toEqual([]);
+  });
+
+  it("does not back up or overwrite when the ETag is stale", async () => {
+    const container = createFakeContainer({ [stateName]: { state: validState, etag: '"v1"' } });
+
+    await expect(writeState(userId, updatedState, '"v0"', env, container)).rejects.toMatchObject({
+      code: "ConditionNotMet",
+      statusCode: 412,
+    });
+    expect(container.uploads).toEqual([]);
+  });
+
+  it("does not back up when the client thinks a state should be created but one already exists", async () => {
+    const container = createFakeContainer({ [stateName]: { state: validState, etag: '"v1"' } });
+
+    await expect(writeState(userId, updatedState, null, env, container)).rejects.toMatchObject({
+      code: "BlobAlreadyExists",
+      statusCode: 409,
+    });
+    expect(container.uploads).toEqual([]);
   });
 });
